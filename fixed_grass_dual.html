@@ -951,48 +951,23 @@
                     ctx.restore();
                 });
 
-                // 绘制冻结效果
+                // 简单的冻结提示效果
                 this.frozenEffects.forEach(frozen => {
                     ctx.save();
                     ctx.globalAlpha = frozen.alpha;
                     
-                    if (this.frozenImage && this.frozenImage.complete) {
-                        // 使用实际的冰柱图像
-                        ctx.drawImage(
-                            this.frozenImage,
-                            frozen.x - frozen.width / 2,
-                            frozen.y - frozen.height / 2,
-                            frozen.width,
-                            frozen.height
-                        );
-                    } else {
-                        // 备用渐变效果
-                        const gradient = ctx.createRadialGradient(
-                            frozen.x, frozen.y, 0,
-                            frozen.x, frozen.y, Math.max(frozen.width, frozen.height) * 0.8
-                        );
-                        gradient.addColorStop(0, 'rgba(173, 216, 230, 0.8)');
-                        gradient.addColorStop(0.5, 'rgba(135, 206, 235, 0.6)');
-                        gradient.addColorStop(1, 'rgba(0, 191, 255, 0.3)');
-                        
-                        ctx.fillStyle = gradient;
-                        ctx.fillRect(
-                            frozen.x - frozen.width/2, 
-                            frozen.y - frozen.height/2, 
-                            frozen.width, 
-                            frozen.height
-                        );
-                        
-                        // 添加冰晶边框
-                        ctx.strokeStyle = `rgba(255, 255, 255, ${frozen.alpha * 0.8})`;
-                        ctx.lineWidth = 2;
-                        ctx.strokeRect(
-                            frozen.x - frozen.width/2, 
-                            frozen.y - frozen.height/2, 
-                            frozen.width, 
-                            frozen.height
-                        );
-                    }
+                    // 简单的蓝色光圈效果
+                    ctx.beginPath();
+                    ctx.arc(frozen.x, frozen.y, Math.max(frozen.width, frozen.height) * 0.6, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 191, 255, ${frozen.alpha * 0.3})`;
+                    ctx.fill();
+                    
+                    // 添加雪花符号提示
+                    ctx.font = 'bold 24px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = `rgba(255, 255, 255, ${frozen.alpha})`;
+                    ctx.fillText('❄️', frozen.x, frozen.y);
                     
                     ctx.restore();
                 });
