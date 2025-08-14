@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥊 双人2D拳击游戏 - 完整版</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #game {
+            display: block;
+            margin: 0 auto;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        
+        #menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .menu-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .menu-container h1 {
+            color: #fff;
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .menu-container button {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+            color: #fff;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+        
+        .controls-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: 1px solid #fff;
+        }
+        
+        .controls-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        #controlsOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .controls-container {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #fff;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            color: #fff;
+            text-align: center;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin: 20px 0;
+        }
+        
+        .player-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .countdown {
+            font-size: 2em;
+            color: #ff4757;
+            margin: 20px 0;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* 角色选择界面 */
+        .character-select {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .select-container {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #fff;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 900px;
+            width: 85%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        
+        .select-container h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .player-select-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .player-select-area h2 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .character-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .character-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+        
+        .character-card.selected {
+            border-color: #ff4757;
+            background: rgba(255, 71, 87, 0.2);
+        }
+        
+        .start-button, .back-button {
+            display: block;
+            margin: 10px auto;
+            padding: 10px 25px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .start-button {
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+            color: #fff;
+        }
+        
+        .start-button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(255, 71, 87, 0.3);
+        }
+        
+        .start-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .back-button {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: 1px solid #fff;
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 响应式布局 */
+        @media (max-width: 768px) {
+            .player-select-area {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .character-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .select-container {
+                width: 95%;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主菜单 -->
+    <div id="menu">
+        <div class="menu-container">
+            <h1>🥊 双人拳击大战</h1>
+            <button class="start-btn" onclick="initCharacterSelection()">开始游戏</button>
+            <button class="controls-btn" onclick="showControls()">查看控制</button>
+        </div>
+    </div>
+
+    <!-- 游戏画布 -->
+    <canvas id="game" width="1200" height="700"></canvas>
+
+    <!-- 控制说明覆盖层 -->
+    <div id="controlsOverlay" class="controls-overlay">
+        <div class="controls-container">
+            <h2>🎮 游戏控制</h2>
+            <div class="controls-grid">
+                <div class="player-controls">
+                    <h3>玩家1</h3>
+                    <p><strong>WASD</strong> - 移动</p>
+                    <p><strong>W</strong> - 跳跃</p>
+                    <p><strong>E</strong> - 切换楼层</p>
+                    <p><strong>J</strong> - 轻拳</p>
+                    <p><strong>K</strong> - 重拳</p>
+                    <p><strong>L</strong> - 大招</p>
+                </div>
+                <div class="player-controls">
+                    <h3>玩家2</h3>
+                    <p><strong>方向键</strong> - 移动</p>
+                    <p><strong>↑</strong> - 跳跃</p>
+                    <p><strong>Shift</strong> - 切换楼层</p>
+                    <p><strong>1</strong> - 轻拳</p>
+                    <p><strong>2</strong> - 重拳</p>
+                    <p><strong>3</strong> - 大招</p>
+                </div>
+            </div>
+            <div class="countdown" id="controlsCountdown">3</div>
+            <p>利用地形进行策略性战斗！</p>
+        </div>
+    </div>
+
+    <!-- 角色选择界面 -->
+    <div id="characterSelect" class="character-select">
+        <div class="select-container">
+            <h1>🥊 选择你的拳手</h1>
+            
+            <!-- 玩家1选择区域 -->
+            <div class="player-select-area">
+                <h2>玩家1选择</h2>
+                <div class="character-grid" id="player1Grid">
+                    <!-- 角色卡片将通过JS动态生成 -->
+                </div>
+                <div class="selected-preview" id="player1Preview">
+                    <div class="character-display">
+                        <div class="character-icon" id="player1Icon">🥊</div>
+                        <h3 id="player1Name">烈焰拳王</h3>
+                        <div class="character-stats">
+                            <div class="stat">
+                                <span>攻击力</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player1Attack"></div>
+                                </div>
+                            </div>
+                            <div class="stat">
+                                <span>速度</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player1Speed"></div>
+                                </div>
+                            </div>
+                            <div class="stat">
+                                <span>范围</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player1Range"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 玩家2选择区域 -->
+            <div class="player-select-area">
+                <h2>玩家2选择</h2>
+                <div class="character-grid" id="player2Grid">
+                    <!-- 角色卡片将通过JS动态生成 -->
+                </div>
+                <div class="selected-preview" id="player2Preview">
+                    <div class="character-display">
+                        <div class="character-icon" id="player2Icon">⚡</div>
+                        <h3 id="player2Name">雷电快拳</h3>
+                        <div class="character-stats">
+                            <div class="stat">
+                                <span>攻击力</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player2Attack"></div>
+                                </div>
+                            </div>
+                            <div class="stat">
+                                <span>速度</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player2Speed"></div>
+                                </div>
+                            </div>
+                            <div class="stat">
+                                <span>范围</span>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" id="player2Range"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 选择状态 -->
+            <div class="selection-status">
+                <div class="status-item">
+                    <span>玩家1: </span>
+                    <span id="p1Status">未选择</span>
+                </div>
+                <div class="status-item">
+                    <span>玩家2: </span>
+                    <span id="p2Status">未选择</span>
+                </div>
+            </div>
+            
+            <!-- 开始按钮 -->
+            <button id="startGameBtn" class="start-button" disabled>开始战斗</button>
+            
+            <!-- 返回按钮 -->
+            <button id="backToMenuBtn" class="back-button">返回主菜单</button>
+        </div>
+    </div>
+
+    <script src="boxing.js"></script>
+</body>
+</html>

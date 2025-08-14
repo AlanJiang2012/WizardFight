@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌿 固定草地双层格斗游戏</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        canvas {
+            border: 2px solid #32CD32;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(50, 205, 50, 0.3);
+        }
+        
+        .background-info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+        
+        .bg-layer {
+            margin: 3px 0;
+            color: #90EE90;
+        }
+        
+        .controls {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+        
+        .control-item {
+            margin: 2px 0;
+            color: #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    
+    <div class="background-info">
+        <div class="bg-layer">🌿 固定草地背景双层战斗</div>
+        <div class="bg-layer">📍 0层：地面战斗</div>
+        <div class="bg-layer">📍 1层：空中战斗</div>
+    </div>
+    
+    <div class="controls">
+        <div class="control-item">冰霜拳皇：WASD移动，E换层</div>
+        <div class="control-item">烈焰拳王：方向键移动，Shift换层</div>
+        <div class="control-item">轻击：1/J | 大招：3/L (需5次命中)</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        
+        // 创建背景图像
+        const backgroundImage = new Image();
+        backgroundImage.src = '7a2feed31e214e398b47967bd7940e44~tplv-a9rns2rl98-web-preview-watermark.png';
+        
+        let imageLoaded = false;
+        backgroundImage.onload = function() {
+            imageLoaded = true;
+            console.log('固定草地背景已加载！');
+        };
+
+        // 特效系统
+        class EffectSystem {
+            constructor() {
+                this.screenShake = { active: false, intensity: 0, duration: 0 };
+                this.shockwaves = [];
+                this.glowEffects = [];
+                this.particleTrails = [];
+            }
+
+            // 屏幕震动
+            addScreenShake(intensity, duration) {
+                this.screenShake.active = true;
+                this.screenShake.intensity = intensity;
+                this.screenShake.duration = duration;
+            }
+
+            // 冲击波特效
+            addShockwave(x, y, size, duration) {
+                this.shockwaves.push({
+                    x, y, size, maxSize: size,
+                    duration, maxDuration: duration,
+                    alpha: 1
+                });
+            }
+
+            // 光晕特效
+            addGlowEffect(x, y, size, color, duration) {
+                this.glowEffects.push({
+                    x, y, size, maxSize: size,
+                    color, duration, maxDuration: duration,
+                    alpha: 1
+                });
+            }
+
+            // 粒子轨迹
+            addParticleTrail(x, y, type, color) {
+                for (let i = 0; i < 8; i++) {
+                    this.particleTrails.push({
+                        x, y,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        type, color,
+                        size: 2 + Math.random() * 3,
+                        life: 30,
+                        maxLife: 30,
+                        alpha: 1
+                    });
+                }
+            }
+
+            update() {
+                // 更新屏幕震动
+                if (this.screenShake.active) {
+                    this.screenShake.duration--;
+                    if (this.screenShake.duration <= 0) {
+                        this.screenShake.active = false;
+                    }
+                }
+
+                // 更新冲击波
+                this.shockwaves = this.shockwaves.filter(wave => {
+                    wave.duration--;
+                    wave.alpha = wave.duration / wave.maxDuration;
+                    return wave.duration > 0;
+                });
+
+                // 更新光晕
+                this.glowEffects = this.glowEffects.filter(glow => {
+                    glow.duration--;
+                    glow.alpha = glow.duration / glow.maxDuration;
+                    return glow.duration > 0;
+                });
+
+                // 更新粒子轨迹
+                this.particleTrails = this.particleTrails.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.life--;
+                    particle.alpha = particle.life / particle.maxLife;
+                    return particle.life > 0;
+                });
+            }
+
+            draw(ctx) {
+                ctx.save();
+
+                // 应用屏幕震动
+                if (this.screenShake.active) {
+                    const shakeX = (Math.random() - 0.5) * this.screenShake.intensity;
+                    const shakeY = (Math.random() - 0.5) * this.screenShake.intensity;
+                    ctx.translate(shakeX, shakeY);
+                }
+
+                // 绘制冲击波
+                this.shockwaves.forEach(wave => {
+                    ctx.save();
+                    ctx.globalAlpha = wave.alpha * 0.6;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(wave.x, wave.y, wave.maxSize * (1 - wave.duration / wave.maxDuration), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 绘制光晕
+                this.glowEffects.forEach(glow => {
+                    ctx.save();
+                    ctx.globalAlpha = glow.alpha * 0.5;
+                    const gradient = ctx.createRadialGradient(
+                        glow.x, glow.y, 0,
+                        glow.x, glow.y, glow.maxSize * (1 - glow.duration / glow.maxDuration)
+                    );
+                    gradient.addColorStop(0, glow.color);
+                    gradient.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(glow.x, glow.y, glow.maxSize * (1 - glow.duration / glow.maxDuration), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制粒子轨迹
+                this.particleTrails.forEach(particle => {
+                    ctx.save();
+                    ctx.globalAlpha = particle.alpha;
+                    ctx.fillStyle = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                ctx.restore();
+            }
+        }
+
+        // 创建特效系统实例
+        const effectSystem = new EffectSystem();
+
+        // 背景绘制函数 - 固定草地背景
+        function drawBackground() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 固定绘制草地背景
+            if (imageLoaded) {
+                ctx.save();
+                
+                // 计算图片适应画布的尺寸
+                const imgAspect = backgroundImage.width / backgroundImage.height;
+                const canvasAspect = canvas.width / canvas.height;
+                
+                let drawWidth, drawHeight, offsetX, offsetY;
+                
+                // 使用cover模式，确保背景完全覆盖画布
+                if (imgAspect > canvasAspect) {
+                    drawHeight = canvas.height;
+                    drawWidth = drawHeight * imgAspect;
+                    offsetX = (canvas.width - drawWidth) / 2;
+                    offsetY = 0;
+                } else {
+                    drawWidth = canvas.width;
+                    drawHeight = drawWidth / imgAspect;
+                    offsetX = 0;
+                    offsetY = (canvas.height - drawHeight) / 2;
+                }
+                
+                // 绘制草地背景
+                ctx.drawImage(backgroundImage, offsetX, offsetY, drawWidth, drawHeight);
+                
+                // 添加柔和的草地色调叠加
+                const grassOverlay = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grassOverlay.addColorStop(0, 'rgba(34, 139, 34, 0.05)');
+                grassOverlay.addColorStop(0.5, 'rgba(50, 205, 50, 0.02)');
+                grassOverlay.addColorStop(1, 'rgba(0, 100, 0, 0.08)');
+                ctx.fillStyle = grassOverlay;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.restore();
+            } else {
+                // 备用背景
+                const grassGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grassGradient.addColorStop(0, '#87CEEB');
+                grassGradient.addColorStop(0.7, '#98D8E8');
+                grassGradient.addColorStop(1, '#B0E0E6');
+                ctx.fillStyle = grassGradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        class Player {
+            constructor(x, y, color, name, symbol) {
+            this.x = x;
+            this.y = y;
+            this.width = 95;
+            this.height = 155;
+                this.color = color;
+                this.name = name;
+                this.symbol = symbol;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.onGround = false;
+                this.floor = 0; // 0=地面层, 1=空中层
+                this.facingRight = true;
+                this.invulnerable = 0;
+                this.ultimateCharge = 0; // 大招蓄能
+                this.maxUltimateCharge = 5; // 需要5次命中才能释放大招
+                this.isUsingUltimate = false; // 是否正在使用大招
+                this.isAttacking = false; // 是否正在攻击
+                this.attackEndTime = 0; // 攻击结束时间
+                this.hitCount = 0; // 命中次数计数
+                this.lastLightAttackTime = 0;
+                this.lightAttackCooldown = 750; // 0.75秒
+                this.lastFloorSwitchTime = 0;
+            this.floorSwitchCooldown = 2000; // 2秒
+            this.isMoving = false;
+            }
+
+            update() {
+                const moveSpeed = 5.0;
+                const jumpPower = 2.5;
+                const gravity = 0.3;
+                
+                this.velocityY += gravity;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+                this.y += this.velocityY;
+
+                // 根据楼层计算地面高度 - 简化为两个固定平台
+                const groundY = this.floor === 0 ? canvas.height - 80 : canvas.height - 220;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                // 检测是否在移动
+                this.isMoving = Math.abs(this.velocityX) > 0.5;
+
+                this.velocityX *= 0.8;
+                if (this.invulnerable > 0) this.invulnerable--;
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 2) % 2) return;
+
+                // 添加角色阴影
+                const shadowY = this.floor === 0 ? canvas.height - 75 : canvas.height - 215;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.fillRect(this.x + 3, shadowY, this.width, 5);
+                
+                // 如果是冰封全王，使用冰冻法师图像
+                if (this.name === '冰封全王' && frozenMageImage.complete) {
+                    // 根据状态选择纹理：被击中 > 攻击 > 大招 > 跳跃 > 移动 > 静止
+                    let texture;
+                    if (this.invulnerable > 0 && iceHitImage.complete) {
+                        texture = iceHitImage;
+                    } else if (this.isAttacking && iceComeImage.complete) {
+                        texture = iceComeImage; // 使用File Ice come作为攻击动画
+                    } else if (this.isUsingUltimate && iceBigImage.complete) {
+                        texture = iceBigImage;
+                    } else if (!this.onGround && iceJumpImage.complete) {
+                        texture = iceJumpImage;
+                    } else if (this.isMoving) {
+                        texture = iceRunningImage;
+                    } else {
+                        texture = frozenMageImage;
+                    }
+                    
+                    ctx.save();
+                    if (!this.facingRight) {
+                        ctx.scale(-1, 1);
+                        ctx.drawImage(texture, -this.x - this.width, this.y, this.width, this.height);
+                    } else {
+                        ctx.drawImage(texture, this.x, this.y, this.width, this.height);
+                    }
+                    ctx.restore();
+                    
+                    // 添加冰冻法师的蓝色光晕效果
+                    ctx.shadowColor = this.isUsingUltimate ? '#ffffff' : '#00bfff';
+                    ctx.shadowBlur = this.isUsingUltimate ? 15 : 8;
+                } else if (this.name === '冰封全王') {
+                    // 如果图像未加载完成，使用原来的矩形表示
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                } else if (this.name === '烈焰拳王' && fireImage.complete) {
+                    // 根据状态选择纹理：被击中 > 攻击 > 大招 > 跳跃 > 移动 > 静止
+                    let texture;
+                    if (this.invulnerable > 0 && fireHitImage.complete) {
+                        texture = fireHitImage;
+                    } else if (this.isAttacking && fireComeImage.complete) {
+                        texture = fireComeImage;
+                    } else if (this.isUsingUltimate && fireBigImage.complete) {
+                        texture = fireBigImage;
+                    } else if (!this.onGround && fireJumpImage.complete) {
+                        texture = fireJumpImage;
+                    } else if (this.isMoving) {
+                        texture = fireRunningImage;
+                    } else {
+                        texture = fireImage;
+                    }
+                    ctx.save();
+                    if (!this.facingRight) {
+                        ctx.scale(-1, 1);
+                        ctx.drawImage(texture, -this.x - this.width, this.y, this.width, this.height);
+                    } else {
+                        ctx.drawImage(texture, this.x, this.y, this.width, this.height);
+                    }
+                    ctx.restore();
+                    
+                    // 添加烈焰拳王的红色光晕效果
+                    ctx.shadowColor = this.isUsingUltimate ? '#ff0000' : '#ff4500';
+                    ctx.shadowBlur = this.isUsingUltimate ? 15 : 8;
+                } else if (this.name === '烈焰拳王') {
+                    // 如果图像未加载完成，使用原来的矩形表示
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                }
+
+                // 角色符号 - 冰霜拳皇显示❄️，烈焰拳王显示🔥
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.symbol, this.x + this.width/2, this.y + 28);
+
+                // 血条背景
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 3, this.y - 12, this.width + 6, 6);
+                
+                // 血条
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(this.x - 3, this.y - 12, (this.width + 6) * (this.health / this.maxHealth), 6);
+
+                // 大招蓄能条背景
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 3, this.y - 22, this.width + 6, 4);
+                
+                // 大招蓄能条
+                const chargeColor = this.ultimateCharge >= this.maxUltimateCharge ? '#ff00ff' : '#888888';
+                ctx.fillStyle = chargeColor;
+                ctx.fillRect(this.x - 3, this.y - 22, (this.width + 6) * (this.ultimateCharge / this.maxUltimateCharge), 4);
+
+                // 楼层指示器
+                ctx.fillStyle = this.color === '#00ffff' ? '#00ffff' : '#ff4500';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.floor === 0 ? '地面' : '空中', this.x + this.width/2, this.y - 30);
+            }
+        }
+
+        class AttackSystem {
+            constructor() {
+                this.pillars = [];
+                this.snowflakes = [];
+                this.fireballs = [];
+                this.fireExplosions = [];
+                this.combo1 = 0;
+                this.combo2 = 0;
+                this.lastAttackTime1 = 0;
+                this.lastAttackTime2 = 0;
+                this.particles = [];
+                this.frozenEffects = []; // 冻结效果数组
+                
+                // 加载冻结效果图像
+                this.frozenImage = new Image();
+                this.frozenImage.src = 'frozen.webp';
+            }
+
+            player1Attack(type, player, target) {
+                const attackTypes = {
+                    1: { name: '轻击冰柱', width: 50, height: 120, damage: 8, snowflakes: 12, color: '#00ffff' },
+                    3: { name: '冰霜大招', width: 120, height: 240, damage: 35, snowflakes: 35, color: '#00ffff', ultimate: true }
+                };
+
+                const config = attackTypes[type];
+                
+                // 检查大招条件
+                if (type === 3 && player.ultimateCharge < player.maxUltimateCharge) {
+                    return null; // 大招未就绪
+                }
+
+                const pillarX = player.x + (player.facingRight ? player.width : -config.width);
+                const pillarY = player.y + player.height / 2;
+                const pillarVx = player.facingRight ? 8 : -8; // 冰巫师大招方向与朝向相同
+
+                const pillar = {
+                    x: pillarX, y: pillarY, vx: pillarVx, width: config.width, height: config.height,
+                    damage: config.damage, color: config.color, snowflakes: config.snowflakes,
+                    life: 60, maxLife: 60, type: 'ice', owner: 'player1', floor: player.floor,
+                    ultimate: config.ultimate || false,
+                    // 冰碎片动画属性 - 大招使用加大版普通攻击动画
+                    iceShardAnimation: {
+                        frames: iceShards,
+                        currentFrame: 0,
+                        frameDelay: 2,
+                        frameCounter: 0,
+                        active: true
+                    },
+                    // 拖尾特效
+                    trail: {
+                        images: iceTrailImages,
+                        positions: [],
+                        maxLength: 5,
+                        alpha: 0.6
+                    }
+                };
+
+                this.pillars.push(pillar);
+                
+                if (type === 3) {
+                    player.ultimateCharge = 0; // 重置大招蓄能
+                    player.isUsingUltimate = true;
+                    // 保持大招前的朝向不变
+                    // 不再强制设置facingRight，使用当前朝向
+                    setTimeout(() => { player.isUsingUltimate = false; }, 1000); // 持续1秒
+                    
+                    // 大招特效
+                    effectSystem.addScreenShake(15, 20);
+                    effectSystem.addShockwave(pillar.x, pillar.y, 120, 25);
+                    effectSystem.addGlowEffect(pillar.x, pillar.y, 80, '#1e90ff', 30);
+                    effectSystem.addParticleTrail(pillar.x, pillar.y, 'iceUltimate', '#ffffff');
+                } else {
+                    player.isAttacking = true;
+                    player.attackEndTime = Date.now() + 300; // 攻击动画持续300ms
+                    setTimeout(() => { player.isAttacking = false; }, 300);
+                    this.combo1++;
+                    this.lastAttackTime1 = Date.now();
+                }
+                
+                this.createAttackParticles(pillar.x, pillar.y, '#00ffff');
+                return pillar;
+            }
+
+            player2Attack(type, player, target) {
+                const attackTypes = {
+                    j: { name: '轻击火球', size: 50, damage: 8, fireballs: 12, color: '#ff4500' },
+                    l: { name: '烈焰大招', size: 80, damage: 35, fireballs: 35, color: '#ff0000', ultimate: true }
+                };
+
+                const config = attackTypes[type];
+                
+                // 检查大招条件
+                if (type === 'l' && player.ultimateCharge < player.maxUltimateCharge) {
+                    return null; // 大招未就绪
+                }
+
+                const fireballX = player.x + (player.facingRight ? player.width : -config.size);
+                const fireballY = player.y + player.height / 2;
+                const fireballVx = player.facingRight ? 8 : -8;
+
+                const fireball = {
+                    x: fireballX, y: fireballY, vx: fireballVx, size: config.size,
+                    damage: config.damage, color: config.color, fireballs: config.fireballs,
+                    life: 60, maxLife: 60, type: 'fire', owner: 'player2', floor: player.floor,
+                    ultimate: config.ultimate || false,
+                    // 火球动画属性
+                    fireballAnimation: type === 'j' ? {
+                        frames: fireballs,
+                        currentFrame: 0,
+                        frameDelay: 2,
+                        frameCounter: 0,
+                        active: true
+                    } : null,
+                    // 火球爆炸动画
+                    fireExplosionAnimation: type === 'l' ? {
+                        frames: fireExplosions,
+                        currentFrame: 0,
+                        frameDelay: 3,
+                        frameCounter: 0,
+                        active: false,
+                        x: 0, y: 0 // 将在爆炸时设置位置
+                    } : null
+                };
+
+                this.fireballs.push(fireball);
+                
+                if (type === 'l') {
+                    player.ultimateCharge = 0; // 重置大招蓄能
+                    player.isUsingUltimate = true;
+                    
+                    // 大招特效
+                    effectSystem.addScreenShake(15, 20);
+                    effectSystem.addShockwave(fireball.x, fireball.y, 120, 25);
+                    effectSystem.addGlowEffect(fireball.x, fireball.y, 80, '#ff0000', 30);
+                    effectSystem.addParticleTrail(fireball.x, fireball.y, 'fireUltimate', '#ffffff');
+                     // 保持大招前的朝向不变
+                     // 不再强制设置facingRight，使用当前朝向
+                    setTimeout(() => { player.isUsingUltimate = false; }, 1000); // 持续1秒
+                } else {
+                    player.isAttacking = true;
+                    player.attackEndTime = Date.now() + 300; // 攻击动画持续300ms
+                    setTimeout(() => { player.isAttacking = false; }, 300);
+                    this.combo2++;
+                    this.lastAttackTime2 = Date.now();
+                }
+                
+                this.createAttackParticles(fireball.x, fireball.y, '#ff4500');
+                return fireball;
+            }
+
+            createAttackParticles(x, y, color) {
+                for (let i = 0; i < 6; i++) {
+                    this.particles.push({
+                        x: x, y: y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+                        color: color, life: 15, maxLife: 15, size: 2 + Math.random() * 3
+                    });
+                }
+            }
+
+            update() {
+                // 更新粒子
+                this.particles = this.particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.life--;
+                    particle.alpha = particle.life / particle.maxLife;
+                    return particle.life > 0;
+                });
+
+                // 更新冰柱
+                this.pillars = this.pillars.filter(pillar => {
+                    pillar.x += pillar.vx;
+                    pillar.life--;
+                    
+                    // 更新拖尾位置
+                    if (pillar.trail) {
+                        pillar.trail.positions.unshift({
+                            x: pillar.x,
+                            y: pillar.y,
+                            frame: Math.floor(Math.random() * pillar.trail.images.length),
+                            alpha: 1
+                        });
+                        if (pillar.trail.positions.length > pillar.trail.maxLength) {
+                            pillar.trail.positions.pop();
+                        }
+                        // 更新透明度
+                        pillar.trail.positions.forEach((pos, index) => {
+                            pos.alpha = (pillar.trail.maxLength - index) / pillar.trail.maxLength * pillar.trail.alpha;
+                        });
+                    }
+                    
+                    // 更新冰碎片动画
+                    if (pillar.iceShardAnimation && pillar.iceShardAnimation.active) {
+                        pillar.iceShardAnimation.frameCounter++;
+                        if (pillar.iceShardAnimation.frameCounter >= pillar.iceShardAnimation.frameDelay) {
+                            pillar.iceShardAnimation.frameCounter = 0;
+                            pillar.iceShardAnimation.currentFrame++;
+                            if (pillar.iceShardAnimation.currentFrame >= pillar.iceShardAnimation.frames.length) {
+                                pillar.iceShardAnimation.currentFrame = 0; // 循环动画
+                            }
+                        }
+                    }
+                    
+                    const target = pillar.owner === 'player1' ? player2 : player1;
+                    if (target && target.floor === pillar.floor &&
+                        pillar.x >= target.x && pillar.x <= target.x + target.width &&
+                        pillar.y >= target.y && pillar.y <= target.y + target.height &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - pillar.damage);
+                        target.velocityX = pillar.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        
+                        // 被击中后背向攻击者（相反方向）
+                        if (pillar.owner === 'player1') {
+                            target.facingRight = pillar.vx > 0 ? true : false;
+                        } else {
+                            target.facingRight = pillar.vx > 0 ? false : true;
+                        }
+                        
+                        // 增加攻击者的蓄能（仅普攻）
+                        const attacker = pillar.owner === 'player1' ? player1 : player2;
+                        if (!pillar.ultimate && attacker.ultimateCharge < attacker.maxUltimateCharge) {
+                            attacker.ultimateCharge++;
+                        }
+                        
+                        // 添加特效
+                        effectSystem.addScreenShake(8, 10);
+                        effectSystem.addShockwave(target.x + target.width/2, target.y + target.height/2, 60, 15);
+                        effectSystem.addGlowEffect(target.x + target.width/2, target.y + target.height/2, 40, '#00ffff', 20);
+                        effectSystem.addParticleTrail(pillar.x, pillar.y, 'ice', '#00ffff');
+                        
+                        // 大招命中时创建冻结效果
+                        if (pillar.ultimate) {
+                            this.frozenEffects.push({
+                                x: target.x + target.width/2,
+                                y: target.y + target.height/2,
+                                width: target.width,
+                                height: target.height,
+                                life: 120, // 2秒 (60fps)
+                                maxLife: 120,
+                                alpha: 1,
+                                target: target
+                            });
+                        }
+                        
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+
+                    if (pillar.x < 0 || pillar.x > canvas.width || pillar.life <= 0) {
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新火球
+                this.fireballs = this.fireballs.filter(fireball => {
+                    fireball.x += fireball.vx;
+                    fireball.life--;
+                    
+                    // 更新火球动画帧
+                    if (fireball.fireballAnimation && fireball.fireballAnimation.active) {
+                        fireball.fireballAnimation.frameCounter++;
+                        if (fireball.fireballAnimation.frameCounter >= fireball.fireballAnimation.frameDelay) {
+                            fireball.fireballAnimation.currentFrame = 
+                                (fireball.fireballAnimation.currentFrame + 1) % fireball.fireballAnimation.frames.length;
+                            fireball.fireballAnimation.frameCounter = 0;
+                        }
+                    }
+                    
+                    const target = fireball.owner === 'player2' ? player1 : player2;
+                    if (target && target.floor === fireball.floor &&
+                        Math.abs(fireball.x - (target.x + target.width/2)) < target.width/2 + fireball.size/2 &&
+                        Math.abs(fireball.y - (target.y + target.height/2)) < target.height/2 + fireball.size/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - fireball.damage);
+                        target.velocityX = fireball.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        
+                        // 被击中后背向攻击者（相反方向）
+                        if (fireball.owner === 'player2') {
+                            target.facingRight = fireball.vx > 0 ? false : true;
+                        } else {
+                            target.facingRight = fireball.vx > 0 ? true : false;
+                        }
+                        
+                        // 增加攻击者的蓄能（仅普攻）
+                        const attacker = fireball.owner === 'player2' ? player2 : player1;
+                        if (!fireball.ultimate && attacker.ultimateCharge < attacker.maxUltimateCharge) {
+                            attacker.ultimateCharge++;
+                        }
+                        
+                        // 添加特效
+                        effectSystem.addScreenShake(8, 10);
+                        effectSystem.addShockwave(target.x + target.width/2, target.y + target.height/2, 60, 15);
+                        effectSystem.addGlowEffect(target.x + target.width/2, target.y + target.height/2, 40, '#ff4500', 20);
+                        effectSystem.addParticleTrail(fireball.x, fireball.y, 'fire', '#ff4500');
+                        
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+
+                    if (fireball.x < 0 || fireball.x > canvas.width || fireball.life <= 0) {
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新雪花
+                this.snowflakes = this.snowflakes.filter(snowflake => {
+                    snowflake.x += snowflake.vx;
+                    snowflake.y += snowflake.vy;
+                    snowflake.vy += snowflake.gravity;
+                    snowflake.rotation += snowflake.rotationSpeed;
+                    snowflake.life--;
+                    snowflake.alpha = snowflake.life / snowflake.maxLife;
+                    return snowflake.life > 0;
+                });
+
+                // 更新火焰碎片
+                this.fireExplosions = this.fireExplosions.filter(fire => {
+                    fire.x += fire.vx;
+                    fire.y += fire.vy;
+                    fire.vy += fire.gravity;
+                    fire.rotation += fire.rotationSpeed;
+                    fire.life--;
+                    fire.alpha = fire.life / fire.maxLife;
+                    return fire.life > 0;
+                });
+
+                // 更新冻结效果
+                this.frozenEffects = this.frozenEffects.filter(frozen => {
+                    frozen.life--;
+                    frozen.alpha = frozen.life / frozen.maxLife;
+                    return frozen.life > 0;
+                });
+                
+                if (Date.now() - this.lastAttackTime1 > 1000) this.combo1 = 0;
+                if (Date.now() - this.lastAttackTime2 > 1000) this.combo2 = 0;
+            }
+
+            splitIntoSnowflakes(pillar) {
+                for (let i = 0; i < pillar.snowflakes; i++) {
+                    const angle = (Math.PI * 2 * i) / pillar.snowflakes + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.snowflakes.push({
+                        x: pillar.x, y: pillar.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#00ffff', alpha: 1, gravity: 0.12,
+                        owner: pillar.owner
+                    });
+                }
+            }
+
+            splitIntoFireballs(fireball) {
+                for (let i = 0; i < fireball.fireballs; i++) {
+                    const angle = (Math.PI * 2 * i) / fireball.fireballs + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.fireExplosions.push({
+                        x: fireball.x, y: fireball.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#ff4500', alpha: 1, gravity: 0.12,
+                        owner: fireball.owner
+                    });
+                }
+            }
+
+            draw(ctx) {
+
+                // 绘制粒子
+                this.particles.forEach(particle => {
+                    ctx.save();
+                    ctx.globalAlpha = particle.alpha;
+                    ctx.fillStyle = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制冰柱
+                this.pillars.forEach(pillar => {
+                    ctx.save();
+                    
+                    // 绘制拖尾特效
+                    if (pillar.trail) {
+                        pillar.trail.positions.forEach((pos, index) => {
+                            if (pillar.trail.images[pos.frame].complete) {
+                                ctx.save();
+                                ctx.globalAlpha = pos.alpha * 0.7;
+                                const scale = 0.8 - (index * 0.1); // 逐渐变小
+                                const width = pillar.width * scale;
+                                const height = pillar.height * scale;
+                                
+                                ctx.translate(pos.x + width/2, pos.y);
+                                if (pillar.vx < 0) {
+                                    ctx.scale(-1, 1);
+                                }
+                                ctx.drawImage(
+                                    pillar.trail.images[pos.frame], 
+                                    -width/2, 
+                                    -height/2, 
+                                    width, 
+                                    height
+                                );
+                                ctx.restore();
+                            }
+                        });
+                    }
+                    
+                    // 绘制主冰碎片
+                    if (pillar.iceShardAnimation && pillar.iceShardAnimation.frames[pillar.iceShardAnimation.currentFrame].complete) {
+                        // 使用冰碎片动画
+                        const currentFrame = pillar.iceShardAnimation.frames[pillar.iceShardAnimation.currentFrame];
+                        
+                        ctx.translate(pillar.x + pillar.width/2, pillar.y);
+                        if (pillar.vx < 0) {
+                            ctx.scale(-1, 1);
+                        }
+                        
+                        ctx.drawImage(currentFrame, -pillar.width/2, -pillar.height/2, pillar.width, pillar.height);
+                    } else {
+                        // 使用原始渐变矩形作为备用
+                        ctx.shadowColor = pillar.color;
+                        ctx.shadowBlur = 15;
+                        const gradient = ctx.createLinearGradient(pillar.x, pillar.y - pillar.height/2, pillar.x + pillar.width, pillar.y + pillar.height/2);
+                        gradient.addColorStop(0, pillar.color);
+                        gradient.addColorStop(0.5, '#ffffff');
+                        gradient.addColorStop(1, pillar.color);
+                        ctx.fillStyle = gradient;
+                        
+                        ctx.fillRect(pillar.x, pillar.y - pillar.height/2, pillar.width, pillar.height);
+                    }
+                    ctx.restore();
+                });
+
+                // 绘制火球
+                this.fireballs.forEach(fireball => {
+                    ctx.save();
+                    
+                    // 使用火球动画序列
+                    if (fireball.fireballAnimation && fireball.fireballAnimation.frames[fireball.fireballAnimation.currentFrame].complete) {
+                        const currentFrame = fireball.fireballAnimation.frames[fireball.fireballAnimation.currentFrame];
+                        
+                        ctx.translate(fireball.x, fireball.y);
+                        if (fireball.vx < 0) {
+                            ctx.scale(-1, 1);
+                        }
+                        ctx.drawImage(currentFrame, -fireball.size/2, -fireball.size/2, fireball.size, fireball.size);
+                    } else {
+                        // 使用原始渐变圆形作为备用
+                        ctx.shadowColor = fireball.color;
+                        ctx.shadowBlur = 20;
+                        const gradient = ctx.createRadialGradient(fireball.x, fireball.y, 0, fireball.x, fireball.y, fireball.size);
+                        gradient.addColorStop(0, '#ffffff');
+                        gradient.addColorStop(0.3, fireball.color);
+                        gradient.addColorStop(1, '#ff0000');
+                        ctx.fillStyle = gradient;
+                        ctx.beginPath();
+                        ctx.arc(fireball.x, fireball.y, fireball.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    
+                    ctx.restore();
+                });
+
+                // 绘制雪花
+                this.snowflakes.forEach(snowflake => {
+                    ctx.save();
+                    ctx.globalAlpha = snowflake.alpha;
+                    ctx.translate(snowflake.x, snowflake.y);
+                    ctx.rotate(snowflake.rotation);
+                    ctx.strokeStyle = snowflake.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI * 2 * i) / 6;
+                        const x1 = Math.cos(angle) * snowflake.size;
+                        const y1 = Math.sin(angle) * snowflake.size;
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(x1, y1);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 绘制火焰碎片
+                this.fireExplosions.forEach(fire => {
+                    ctx.save();
+                    ctx.globalAlpha = fire.alpha;
+                    ctx.translate(fire.x, fire.y);
+                    ctx.rotate(fire.rotation);
+                    ctx.fillStyle = fire.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, fire.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制冻结效果
+                this.frozenEffects.forEach(frozen => {
+                    ctx.save();
+                    ctx.globalAlpha = frozen.alpha;
+                    
+                    if (this.frozenImage && this.frozenImage.complete) {
+                        // 使用实际的冰柱图像
+                        ctx.drawImage(
+                            this.frozenImage,
+                            frozen.x - frozen.width / 2,
+                            frozen.y - frozen.height / 2,
+                            frozen.width,
+                            frozen.height
+                        );
+                    } else {
+                        // 备用渐变效果
+                        const gradient = ctx.createRadialGradient(
+                            frozen.x, frozen.y, 0,
+                            frozen.x, frozen.y, Math.max(frozen.width, frozen.height) * 0.8
+                        );
+                        gradient.addColorStop(0, 'rgba(173, 216, 230, 0.8)');
+                        gradient.addColorStop(0.5, 'rgba(135, 206, 235, 0.6)');
+                        gradient.addColorStop(1, 'rgba(0, 191, 255, 0.3)');
+                        
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(
+                            frozen.x - frozen.width/2, 
+                            frozen.y - frozen.height/2, 
+                            frozen.width, 
+                            frozen.height
+                        );
+                        
+                        // 添加冰晶边框
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${frozen.alpha * 0.8})`;
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(
+                            frozen.x - frozen.width/2, 
+                            frozen.y - frozen.height/2, 
+                            frozen.width, 
+                            frozen.height
+                        );
+                    }
+                    
+                    ctx.restore();
+                });
+
+                // 显示连击
+                if (this.combo1 > 1) {
+                    ctx.fillStyle = '#00ffff';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`❄️ ${this.combo1}连击！`, 15, 85);
+                }
+                
+                if (this.combo2 > 1) {
+                    ctx.fillStyle = '#ff4500';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🔥 ${this.combo2}连击！`, canvas.width - 15, 85);
+                }
+            }
+        }
+
+        let player1, player2, attackSystem;
+        let gameState = 'playing'; // 'playing', 'gameOver'
+        let winner = null;
+        const keys = {};
+        
+        // 冰冻法师图像
+        const frozenMageImage = new Image();
+        frozenMageImage.src = '冰冻法师.png';
+        
+        const iceRunningImage = new Image();
+        iceRunningImage.src = 'Ice running.png';
+        
+        const iceBigImage = new Image();
+        iceBigImage.src = 'image.png';
+        
+        const iceJumpImage = new Image();
+        iceJumpImage.src = 'Ijump.webp';
+        
+        const iceHitImage = new Image();
+        iceHitImage.src = 'no.webp';
+        
+        const iceComeImage = new Image();
+        iceComeImage.src = 'Ice come.webp';
+        
+        const fireComeImage = new Image();
+        fireComeImage.src = 'image copy.png';
+        
+        // 冰碎片动画序列
+        const iceShards = [];
+        for (let i = 1; i <= 11; i++) {
+            const shard = new Image();
+            shard.src = `ice_shard/I5050-${i}.png`;
+            iceShards.push(shard);
+        }
+        
+        // 火球动画序列
+        const fireballs = [];
+        for (let i = 1; i <= 5; i++) {
+            const fireball = new Image();
+            fireball.src = `fireball_V_1_1/FB500-${i}.png`;
+            fireballs.push(fireball);
+        }
+        
+        // 火球爆炸动画序列
+        const fireExplosions = [];
+        for (let i = 6; i <= 8; i++) {
+            const explosion = new Image();
+            explosion.src = `fireball_V_1_1/B500-${i}.PNG`;
+            fireExplosions.push(explosion);
+        }
+        
+        // 拖尾特效图片
+        const iceTrailImages = [];
+        const trailImage5 = new Image();
+        trailImage5.src = 'ice_shard/I5050-5.png';
+        iceTrailImages.push(trailImage5);
+        
+        const trailImage6 = new Image();
+        trailImage6.src = 'ice_shard/I5050-6.png';
+        iceTrailImages.push(trailImage6);
+        
+        const fireHitImage = new Image();
+        fireHitImage.src = 'oh.webp';
+        
+        const fireImage = new Image();
+        fireImage.src = 'fire.png';
+        
+        const fireRunningImage = new Image();
+        fireRunningImage.src = 'Fire running.png';
+        
+        const fireBigImage = new Image();
+        fireBigImage.src = 'man.webp';
+        
+        const fireJumpImage = new Image();
+        fireJumpImage.src = 'good.webp';
+        
+        // 更健壮的按键状态管理
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            keys[e.key.toLowerCase()] = true;
+            keys[e.key.toUpperCase()] = true;
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+            keys[e.key.toLowerCase()] = false;
+            keys[e.key.toUpperCase()] = false;
+        });
+        
+        // 防止按键卡住的额外处理
+        window.addEventListener('blur', () => {
+            // 当窗口失去焦点时，重置所有按键状态
+            Object.keys(keys).forEach(key => keys[key] = false);
+        });
+        
+        // 鼠标点击事件监听
+        canvas.addEventListener('click', (e) => {
+            if (gameState === 'gameOver') {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 检查是否点击了Start Over按钮
+                const buttonWidth = 200;
+                const buttonHeight = 50;
+                const buttonX = canvas.width / 2 - buttonWidth / 2;
+                const buttonY = canvas.height / 2 + 20;
+                
+                if (x >= buttonX && x <= buttonX + buttonWidth && 
+                    y >= buttonY && y <= buttonY + buttonHeight) {
+                    resetGame();
+                }
+            }
+        });
+        
+        // 鼠标悬停效果
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameState === 'gameOver') {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const buttonWidth = 200;
+                const buttonHeight = 50;
+                const buttonX = canvas.width / 2 - buttonWidth / 2;
+                const buttonY = canvas.height / 2 + 20;
+                
+                if (x >= buttonX && x <= buttonX + buttonWidth && 
+                    y >= buttonY && y <= buttonY + buttonHeight) {
+                    canvas.style.cursor = 'pointer';
+                } else {
+                    canvas.style.cursor = 'default';
+                }
+            } else {
+                canvas.style.cursor = 'default';
+            }
+        });
+
+        // 等待背景加载完成后初始化游戏
+        backgroundImage.onload = function() {
+            imageLoaded = true;
+            initGame();
+        };
+
+        function initGame() {
+            player1 = new Player(100, canvas.height - 225, '#00ffff', '冰封全王', '❄️');
+            player2 = new Player(650, canvas.height - 150, '#ff4500', '烈焰拳王', '🔥');
+            attackSystem = new AttackSystem();
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (gameState === 'playing') {
+                // 检查游戏结束条件
+                if (player1.health <= 0) {
+                    gameState = 'gameOver';
+                    winner = '烈焰拳王';
+                } else if (player2.health <= 0) {
+                    gameState = 'gameOver';
+                    winner = '冰霜拳皇';
+                }
+                
+                // 更新玩家
+                updatePlayer1();
+                updatePlayer2();
+                
+                player1.update();
+                player2.update();
+                attackSystem.update();
+                effectSystem.update();
+            }
+            
+            // 绘制固定草地背景
+            drawBackground();
+            
+            if (gameState === 'playing') {
+                // 绘制简洁的平台
+                const ground0Y = canvas.height - 80;
+                const ground1Y = canvas.height - 220;
+                
+                // 地面平台
+                ctx.fillStyle = 'rgba(139, 69, 19, 0.8)';
+                ctx.fillRect(0, ground0Y, canvas.width, 5);
+                
+                // 空中平台
+                ctx.fillStyle = 'rgba(34, 139, 34, 0.8)';
+                ctx.fillRect(0, ground1Y, canvas.width, 5);
+                
+                effectSystem.draw(ctx);
+                player1.draw(ctx);
+                player2.draw(ctx);
+                attackSystem.draw(ctx);
+                
+                // 绘制楼层指示
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`❄️${player1.floor === 0 ? '地面' : '空中'}: ${player1.health}`, 15, 30);
+                
+                ctx.textAlign = 'right';
+                ctx.fillText(`🔥${player2.floor === 0 ? '地面' : '空中'}: ${player2.health}`, canvas.width - 15, 30);
+            } else if (gameState === 'gameOver') {
+                drawGameOverScreen();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updatePlayer1() {
+                if (gameState === 'gameOver') {
+                    return;
+                }
+                
+                if (!player1) return;
+                
+                // 水平移动 - 使用独立的按键检测，避免状态冲突
+                let hasLeftInput = keys['a'] || keys['A'];
+                let hasRightInput = keys['d'] || keys['D'];
+                
+                if (hasLeftInput && !hasRightInput) {
+                    player1.velocityX = -5;
+                    player1.facingRight = false;
+                } else if (hasRightInput && !hasLeftInput) {
+                    player1.velocityX = 5;
+                    player1.facingRight = true;
+                } else {
+                    // 没有输入或同时按下左右键时停止
+                    player1.velocityX = 0;
+                }
+            
+            // 跳跃 - 只在按键按下时触发一次
+            if ((keys['w'] || keys['W']) && player1.onGround) {
+                player1.velocityY = -7.5;
+                keys['w'] = keys['W'] = false; // 防止重复跳跃
+            }
+            
+            // 楼层切换 - 只在按键按下时触发
+            if (keys['e'] || keys['E']) {
+                const currentTime = Date.now();
+                if (currentTime - player1.lastFloorSwitchTime >= player1.floorSwitchCooldown) {
+                    player1.floor = player1.floor === 0 ? 1 : 0;
+                    player1.lastFloorSwitchTime = currentTime;
+                }
+                keys['e'] = keys['E'] = false; // 防止重复触发
+            }
+            
+            // 攻击 - 独立处理，不影响移动
+            if (keys['1']) {
+                const currentTime = Date.now();
+                if (currentTime - player1.lastLightAttackTime >= player1.lightAttackCooldown) {
+                    attackSystem.player1Attack(1, player1, player2);
+                    player1.lastLightAttackTime = currentTime;
+                }
+                keys['1'] = false;
+            }
+            if (keys['3']) {
+                const result = attackSystem.player1Attack(3, player1, player2);
+                if (result !== null) {
+                    keys['3'] = false;
+                }
+            }
+        }
+
+        function drawGameOverScreen() {
+            // 半透明遮罩
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 胜利标题
+            ctx.fillStyle = '#FFD700';
+            ctx.font = 'bold 48px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎉 游戏结束 🎉', canvas.width / 2, canvas.height / 2 - 100);
+            
+            // 胜利者
+            const winnerColor = winner === '冰封全王' ? '#00ffff' : '#ff4500';
+            const winnerSymbol = winner === '冰封全王' ? '❄️' : '🔥';
+            ctx.fillStyle = winnerColor;
+            ctx.font = 'bold 36px Arial';
+            ctx.fillText(`${winnerSymbol} ${winner} 胜利！`, canvas.width / 2, canvas.height / 2 - 40);
+            
+            // Start Over按钮
+            const buttonWidth = 200;
+            const buttonHeight = 50;
+            const buttonX = canvas.width / 2 - buttonWidth / 2;
+            const buttonY = canvas.height / 2 + 20;
+            
+            // 按钮背景
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(buttonX, buttonY, buttonWidth, buttonHeight);
+            
+            // 按钮边框
+            ctx.strokeStyle = '#45a049';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(buttonX, buttonY, buttonWidth, buttonHeight);
+            
+            // 按钮文字
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Start Over', canvas.width / 2, buttonY + 32);
+            
+            // 操作说明
+            ctx.fillStyle = '#cccccc';
+            ctx.font = '16px Arial';
+            ctx.fillText('重新开始后血量将恢复满值', canvas.width / 2, canvas.height / 2 + 90);
+        }
+
+        function resetGame() {
+            gameState = 'playing';
+            winner = null;
+            player1 = new Player(100, canvas.height - 225, '#00ffff', '冰封全王', '❄️');
+            player2 = new Player(650, canvas.height - 150, '#ff4500', '烈焰拳王', '🔥');
+            attackSystem = new AttackSystem();
+        }
+
+        function updatePlayer2() {
+            if (gameState === 'gameOver') {
+                return;
+            }
+            
+            if (!player2) return;
+            
+            // 水平移动 - 使用独立的按键检测
+            let hasLeftInput = keys['ArrowLeft'];
+            let hasRightInput = keys['ArrowRight'];
+            
+            if (hasLeftInput && !hasRightInput) {
+                player2.velocityX = -5;
+                player2.facingRight = false;
+            } else if (hasRightInput && !hasLeftInput) {
+                player2.velocityX = 5;
+                player2.facingRight = true;
+            } else {
+                player2.velocityX = 0;
+            }
+            if (keys['ArrowUp'] && player2.onGround) {
+                player2.velocityY = -7.5;
+            }
+            
+            // 楼层切换
+            if (keys['Shift']) {
+                const currentTime = Date.now();
+                if (currentTime - player2.lastFloorSwitchTime >= player2.floorSwitchCooldown) {
+                    player2.floor = player2.floor === 0 ? 1 : 0;
+                    player2.lastFloorSwitchTime = currentTime;
+                }
+                keys['Shift'] = false; // 防止重复触发
+            }
+            
+            // 攻击
+            if (keys['j'] || keys['J']) {
+                const currentTime = Date.now();
+                if (currentTime - player2.lastLightAttackTime >= player2.lightAttackCooldown) {
+                    attackSystem.player2Attack('j', player2, player1);
+                    player2.lastLightAttackTime = currentTime;
+                }
+                keys['j'] = keys['J'] = false;
+            }
+            if (keys['l'] || keys['L']) {
+                const result = attackSystem.player2Attack('l', player2, player1);
+                if (result !== null) {
+                    keys['l'] = keys['L'] = false;
+                }
+            }
+        }
+
+        // 如果图片已经缓存，直接初始化
+        if (backgroundImage.complete) {
+            initGame();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试版本</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a2e;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 2px solid #fff;
+            display: block;
+            margin: 20px auto;
+        }
+        .debug-info {
+            text-align: center;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="debug-info">
+        <h2>游戏调试版本</h2>
+        <p>如果看到下面的canvas和移动的角色，说明游戏正常工作</p>
+    </div>
+    <canvas id="game" width="1200" height="700"></canvas>
+    <div class="debug-info">
+        <p>使用 WASD 或 方向键 控制角色移动</p>
+    </div>
+
+    <script>
+        // 简化的游戏测试
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        
+        let player = {
+            x: 100,
+            y: 500,
+            width: 60,
+            height: 80,
+            color: '#ff4757',
+            velocityX: 0,
+            velocityY: 0,
+            onGround: false
+        };
+        
+        const keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        function update() {
+            // 重力
+            if (!player.onGround) {
+                player.velocityY += 0.8;
+            }
+            
+            // 移动
+            if (keys['KeyA'] || keys['ArrowLeft']) {
+                player.velocityX = -5;
+            } else if (keys['KeyD'] || keys['ArrowRight']) {
+                player.velocityX = 5;
+            } else {
+                player.velocityX *= 0.8;
+            }
+            
+            // 跳跃
+            if ((keys['KeyW'] || keys['ArrowUp']) && player.onGround) {
+                player.velocityY = -15;
+                player.onGround = false;
+            }
+            
+            // 更新位置
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // 边界检查
+            if (player.x < 0) player.x = 0;
+            if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+            
+            // 地面检查
+            const groundY = canvas.height - 100 - player.height;
+            if (player.y > groundY) {
+                player.y = groundY;
+                player.velocityY = 0;
+                player.onGround = true;
+            }
+        }
+        
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制地面
+            ctx.fillStyle = '#2c2c54';
+            ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+            
+            // 绘制玩家
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // 绘制调试信息
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px Arial';
+            ctx.fillText(`Player: (${Math.round(player.x)}, ${Math.round(player.y)})`, 10, 30);
+            ctx.fillText('Canvas is working!', 10, 50);
+        }
+        
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 启动游戏
+        console.log('Debug game starting...');
+        gameLoop();
+    </script>
+</body>
+</html>

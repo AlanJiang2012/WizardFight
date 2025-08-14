@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 宽屏选择器 - 速度+冷却系统</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        canvas {
+            border: 2px solid #70a1ff;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 100%);
+            box-shadow: 0 0 20px rgba(112, 161, 255, 0.3);
+        }
+        
+        .speed-selector {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 35, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(3px);
+        }
+        
+        .selector-panel {
+            background: linear-gradient(135deg, rgba(112, 161, 255, 0.15), rgba(255, 71, 87, 0.15));
+            border: 1px solid rgba(112, 161, 255, 0.4);
+            border-radius: 20px;
+            padding: 30px 40px;
+            text-align: center;
+            color: #fff;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 25px rgba(112, 161, 255, 0.2);
+            width: 700px;
+            max-width: 90vw;
+        }
+        
+        .speed-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .speed-btn {
+            background: linear-gradient(45deg, rgba(112, 161, 255, 0.25), rgba(255, 71, 87, 0.25));
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 18px 25px;
+            font-size: 1em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .speed-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 5px 15px rgba(112, 161, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .current-mode {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffd700;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 6px 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            backdrop-filter: blur(5px);
+            font-weight: bold;
+        }
+        
+        .attack-status {
+            position: absolute;
+            top: 45px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 15px;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+        
+        .player-cooldown {
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            min-width: 110px;
+            text-align: center;
+            backdrop-filter: blur(3px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .cooldown-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin: 4px 0;
+            overflow: hidden;
+        }
+        
+        .cooldown-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ffa502, #2ed573);
+            border-radius: 2px;
+            transition: width 0.1s ease;
+            width: 0%;
+        }
+        
+        .ready-indicator {
+            color: #2ed573;
+            font-weight: bold;
+            font-size: 10px;
+        }
+        
+        .cooldown-indicator-text {
+            color: #ff4757;
+            font-weight: bold;
+            font-size: 10px;
+        }
+        
+        .speed-info {
+            margin: 4px 0;
+            font-size: 11px;
+            line-height: 1.2;
+            font-weight: bold;
+        }
+        
+        h1 {
+            font-size: 1.6em;
+            margin: 0 0 10px 0;
+            color: #ffd700;
+        }
+        
+        h2 {
+            font-size: 1.2em;
+            margin: 0 0 10px 0;
+            color: #70a1ff;
+        }
+        
+        h3 {
+            font-size: 1em;
+            margin: 8px 0;
+            color: #ffa502;
+        }
+        
+        .compact-controls {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 12px 0;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .hyper-btn {
+            background: linear-gradient(45deg, #ff4757, #ffa502);
+            font-size: 1.1em;
+            margin-top: 12px;
+            grid-column: 1 / -1;
+            max-width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    
+    <div class="current-mode" id="currentMode" style="display: none;">
+        ⚡ <span id="modeText">标准模式</span>
+    </div>
+    
+    <div class="attack-status" id="attackStatus" style="display: none;">
+        <div class="player-cooldown" id="player1Cooldown">
+            <div>❄️ 拳皇</div>
+            <div class="cooldown-bar">
+                <div class="cooldown-fill" id="player1CooldownFill"></div>
+            </div>
+            <div id="player1CooldownText" class="ready-indicator">就绪</div>
+        </div>
+        
+        <div class="player-cooldown" id="player2Cooldown">
+            <div>🔥 拳王</div>
+            <div class="cooldown-bar">
+                <div class="cooldown-fill" id="player2CooldownFill"></div>
+            </div>
+            <div id="player2CooldownText" class="ready-indicator">就绪</div>
+        </div>
+    </div>
+    
+    <div class="speed-selector" id="speedSelector">
+        <div class="selector-panel">
+            <h1>⚡ 宽屏选择器</h1>
+            <h2>❄️ 冰霜拳皇 vs 🔥 烈焰拳王</h2>
+            <h3>⚡ 速度 + 冷却系统 ⚡</h3>
+            
+            <div style="background: rgba(255, 215, 0, 0.1); padding: 10px; border-radius: 10px; margin: 12px 0; font-size: 12px;">
+                <div style="color: #ffd700; font-weight: bold; margin-bottom: 6px;">🎯 冷却机制</div>
+                <div>⚡ 轻击攻击：0.5秒冷却 | ⚡ 重击攻击：0.8秒冷却 | ⚡ 特殊攻击：1.2秒冷却</div>
+            </div>
+            
+            <div class="speed-options">
+                <div class="speed-btn" onclick="selectSpeed('slow')">
+                    <div style="font-size: 1.8em; margin-bottom: 4px;">🐌</div>
+                    <div><strong>慢节奏模式</strong></div>
+                    <div class="speed-info">🐌 移动速度: 2.5</div>
+                </div>
+                
+                <div class="speed-btn" onclick="selectSpeed('normal')">
+                    <div style="font-size: 1.8em; margin-bottom: 4px;">⚡</div>
+                    <div><strong>标准模式</strong></div>
+                    <div class="speed-info">⚡ 移动速度: 4.0</div>
+                </div>
+                
+                <div class="speed-btn" onclick="selectSpeed('fast')">
+                    <div style="font-size: 1.8em; margin-bottom: 4px;">💨</div>
+                    <div><strong>快节奏模式</strong></div>
+                    <div class="speed-info">💨 移动速度: 5.0</div>
+                </div>
+                
+                <div class="speed-btn" onclick="selectSpeed('turbo')">
+                    <div style="font-size: 1.8em; margin-bottom: 4px;">🚀</div>
+                    <div><strong>涡轮模式</strong></div>
+                    <div class="speed-info">🚀 移动速度: 8.0</div>
+                </div>
+                
+                <div class="speed-btn" onclick="selectSpeed('hyper')">
+                    <div style="font-size: 1.8em; margin-bottom: 4px;">⚡</div>
+                    <div><strong>超级加速模式</strong></div>
+                    <div class="speed-info">⚡ 移动速度: 12.0</div>
+                </div>
+            </div>
+            
+            <div class="compact-controls">
+                <div style="margin: 6px 0; color: #70a1ff;">
+                    <strong>❄️ 冰霜拳皇：</strong>WASD移动 | E换层 | 123攻击（冷却限制）
+                </div>
+                <div style="margin: 6px 0; color: #ff4757;">
+                    <strong>🔥 烈焰拳王：</strong>方向键移动 | Shift换层 | JKL攻击（冷却限制）
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let gameStarted = false;
+        let currentSpeed = 'normal';
+
+        const speedConfigs = {
+            slow: { moveSpeed: 2.5, jumpPower: 6, gravity: 0.25, modeName: '慢节奏模式' },
+            normal: { moveSpeed: 4.0, jumpPower: 7.5, gravity: 0.3, modeName: '标准模式' },
+            fast: { moveSpeed: 5.0, jumpPower: 8, gravity: 0.35, modeName: '快节奏模式' },
+            turbo: { moveSpeed: 8.0, jumpPower: 9, gravity: 0.4, modeName: '涡轮模式' },
+            hyper: { moveSpeed: 12.0, jumpPower: 11, gravity: 0.45, modeName: '超级加速模式' }
+        };
+
+        const COOLDOWN_TIMES = {
+            light: 500, heavy: 800, special: 1200
+        };
+
+        class CooldownSystem {
+            constructor() {
+                this.player1Cooldowns = {
+                    '1': { lastUsed: 0, cooldown: COOLDOWN_TIMES.light, type: '轻击' },
+                    '2': { lastUsed: 0, cooldown: COOLDOWN_TIMES.heavy, type: '重击' },
+                    '3': { lastUsed: 0, cooldown: COOLDOWN_TIMES.special, type: '特殊' }
+                };
+                
+                this.player2Cooldowns = {
+                    'j': { lastUsed: 0, cooldown: COOLDOWN_TIMES.light, type: '轻击' },
+                    'k': { lastUsed: 0, cooldown: COOLDOWN_TIMES.heavy, type: '重击' },
+                    'l': { lastUsed: 0, cooldown: COOLDOWN_TIMES.special, type: '特殊' }
+                };
+            }
+
+            canAttack(player, attackKey) {
+                const cooldowns = player === 'player1' ? this.player1Cooldowns : this.player2Cooldowns;
+                const now = Date.now();
+                const cooldown = cooldowns[attackKey];
+                return cooldown && (now - cooldown.lastUsed) >= cooldown.cooldown;
+            }
+
+            useAttack(player, attackKey) {
+                const cooldowns = player === 'player1' ? this.player1Cooldowns : this.player2Cooldowns;
+                if (this.canAttack(player, attackKey)) {
+                    cooldowns[attackKey].lastUsed = Date.now();
+                    return true;
+                }
+                return false;
+            }
+
+            getOverallStatus(player) {
+                const cooldowns = player === 'player1' ? this.player1Cooldowns : this.player2Cooldowns;
+                const now = Date.now();
+                let nextTime = 0;
+                let allReady = true;
+                
+                Object.values(cooldowns).forEach(cooldown => {
+                    const elapsed = now - cooldown.lastUsed;
+                    if (elapsed < cooldown.cooldown) {
+                        allReady = false;
+                        nextTime = Math.max(nextTime, cooldown.cooldown - elapsed);
+                    }
+                });
+                
+                return { ready: allReady, nextTime };
+            }
+        }
+
+        class AttackSystem {
+            constructor() {
+                this.pillars = [];
+                this.snowflakes = [];
+                this.fireballs = [];
+                this.fireExplosions = [];
+                this.combo1 = 0;
+                this.combo2 = 0;
+                this.lastAttackTime1 = 0;
+                this.lastAttackTime2 = 0;
+                this.cooldownSystem = new CooldownSystem();
+                this.particles = [];
+            }
+
+            player1Attack(type, player, target) {
+                if (!this.cooldownSystem.useAttack('player1', type)) return null;
+
+                const attackTypes = {
+                    1: { name: '轻击冰柱', width: 15, height: 50, damage: 8, snowflakes: 6, color: '#00ffff' },
+                    2: { name: '重击冰柱', width: 20, height: 65, damage: 12, snowflakes: 10, color: '#00bfff' },
+                    3: { name: '特殊冰柱', width: 25, height: 80, damage: 16, snowflakes: 14, color: '#1e90ff' }
+                };
+
+                const config = attackTypes[type];
+                const pillarX = player.x + (player.facingRight ? player.width : -config.width);
+                const pillarY = player.y + player.height / 2;
+                const pillarVx = player.facingRight ? 8 : -8;
+
+                const pillar = {
+                    x: pillarX, y: pillarY, vx: pillarVx, width: config.width, height: config.height,
+                    damage: config.damage, color: config.color, snowflakes: config.snowflakes,
+                    life: 60, maxLife: 60, type: 'ice', owner: 'player1'
+                };
+
+                this.pillars.push(pillar);
+                this.combo1++;
+                this.lastAttackTime1 = Date.now();
+                this.createAttackParticles(pillar.x, pillar.y, '#00ffff');
+                return pillar;
+            }
+
+            player2Attack(type, player, target) {
+                if (!this.cooldownSystem.useAttack('player2', type)) return null;
+
+                const attackTypes = {
+                    j: { name: '轻击火球', size: 20, damage: 8, fireballs: 5, color: '#ff4500' },
+                    k: { name: '重击火球', size: 25, damage: 12, fireballs: 8, color: '#ff3300' },
+                    l: { name: '特殊火球', size: 30, damage: 16, fireballs: 12, color: '#ff0000' }
+                };
+
+                const config = attackTypes[type];
+                const fireballX = player.x + (player.facingRight ? player.width : -config.size);
+                const fireballY = player.y + player.height / 2;
+                const fireballVx = player.facingRight ? 8 : -8;
+
+                const fireball = {
+                    x: fireballX, y: fireballY, vx: fireballVx, size: config.size,
+                    damage: config.damage, color: config.color, fireballs: config.fireballs,
+                    life: 60, maxLife: 60, type: 'fire', owner: 'player2'
+                };
+
+                this.fireballs.push(fireball);
+                this.combo2++;
+                this.lastAttackTime2 = Date.now();
+                this.createAttackParticles(fireball.x, fireball.y, '#ff4500');
+                return fireball;
+            }
+
+            createAttackParticles(x, y, color) {
+                for (let i = 0; i < 4; i++) {
+                    this.particles.push({
+                        x: x, y: y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4,
+                        color: color, life: 12, maxLife: 12, size: 2 + Math.random() * 2
+                    });
+                }
+            }
+
+            updateCooldownDisplay() {
+                const p1Status = this.cooldownSystem.getOverallStatus('player1');
+                const p1Fill = p1Status.ready ? 100 : (1 - p1Status.nextTime / COOLDOWN_TIMES.light) * 100;
+                
+                document.getElementById('player1CooldownFill').style.width = `${Math.max(0, p1Fill)}%`;
+                
+                if (p1Status.ready) {
+                    document.getElementById('player1CooldownText').textContent = '准备就绪';
+                    document.getElementById('player1CooldownText').className = 'ready-indicator';
+                } else {
+                    document.getElementById('player1CooldownText').textContent = `冷却 ${(p1Status.nextTime/1000).toFixed(1)}s`;
+                    document.getElementById('player1CooldownText').className = 'cooldown-indicator-text';
+                }
+
+                const p2Status = this.cooldownSystem.getOverallStatus('player2');
+                const p2Fill = p2Status.ready ? 100 : (1 - p2Status.nextTime / COOLDOWN_TIMES.light) * 100;
+                
+                document.getElementById('player2CooldownFill').style.width = `${Math.max(0, p2Fill)}%`;
+                
+                if (p2Status.ready) {
+                    document.getElementById('player2CooldownText').textContent = '准备就绪';
+                    document.getElementById('player2CooldownText').className = 'ready-indicator';
+                } else {
+                    document.getElementById('player2CooldownText').textContent = `冷却 ${(p2Status.nextTime/1000).toFixed(1)}s`;
+                    document.getElementById('player2CooldownText').className = 'cooldown-indicator-text';
+                }
+            }
+
+            update() {
+                this.updateCooldownDisplay();
+                
+                // 更新粒子
+                this.particles = this.particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.life--;
+                    particle.alpha = particle.life / particle.maxLife;
+                    return particle.life > 0;
+                });
+
+                // 更新冰柱
+                this.pillars = this.pillars.filter(pillar => {
+                    pillar.x += pillar.vx;
+                    pillar.life--;
+                    
+                    const target = pillar.owner === 'player1' ? player2 : player1;
+                    if (target && 
+                        pillar.x >= target.x && pillar.x <= target.x + target.width &&
+                        pillar.y >= target.y && pillar.y <= target.y + target.height &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - pillar.damage);
+                        target.velocityX = pillar.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+
+                    if (pillar.x < 0 || pillar.x > canvas.width || pillar.life <= 0) {
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新火球
+                this.fireballs = this.fireballs.filter(fireball => {
+                    fireball.x += fireball.vx;
+                    fireball.life--;
+                    
+                    const target = fireball.owner === 'player2' ? player1 : player2;
+                    if (target && 
+                        Math.abs(fireball.x - (target.x + target.width/2)) < target.width/2 + fireball.size/2 &&
+                        Math.abs(fireball.y - (target.y + target.height/2)) < target.height/2 + fireball.size/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - fireball.damage);
+                        target.velocityX = fireball.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+
+                    if (fireball.x < 0 || fireball.x > canvas.width || fireball.life <= 0) {
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新雪花
+                this.snowflakes = this.snowflakes.filter(snowflake => {
+                    snowflake.x += snowflake.vx;
+                    snowflake.y += snowflake.vy;
+                    snowflake.vy += snowflake.gravity;
+                    snowflake.rotation += snowflake.rotationSpeed;
+                    snowflake.life--;
+                    snowflake.alpha = snowflake.life / snowflake.maxLife;
+                    return snowflake.life > 0;
+                });
+
+                // 更新火焰碎片
+                this.fireExplosions = this.fireExplosions.filter(fire => {
+                    fire.x += fire.vx;
+                    fire.y += fire.vy;
+                    fire.vy += fire.gravity;
+                    fire.rotation += fire.rotationSpeed;
+                    fire.life--;
+                    fire.alpha = fire.life / fire.maxLife;
+                    return fire.life > 0;
+                });
+
+                if (Date.now() - this.lastAttackTime1 > 1000) this.combo1 = 0;
+                if (Date.now() - this.lastAttackTime2 > 1000) this.combo2 = 0;
+            }
+
+            splitIntoSnowflakes(pillar) {
+                for (let i = 0; i < pillar.snowflakes; i++) {
+                    const angle = (Math.PI * 2 * i) / pillar.snowflakes + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.snowflakes.push({
+                        x: pillar.x, y: pillar.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#00ffff', alpha: 1, gravity: 0.12,
+                        owner: pillar.owner
+                    });
+                }
+            }
+
+            splitIntoFireballs(fireball) {
+                for (let i = 0; i < fireball.fireballs; i++) {
+                    const angle = (Math.PI * 2 * i) / fireball.fireballs + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.fireExplosions.push({
+                        x: fireball.x, y: fireball.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#ff4500', alpha: 1, gravity: 0.12,
+                        owner: fireball.owner
+                    });
+                }
+            }
+
+            draw(ctx) {
+                // 绘制粒子
+                this.particles.forEach(particle => {
+                    ctx.save();
+                    ctx.globalAlpha = particle.alpha;
+                    ctx.fillStyle = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制冰柱
+                this.pillars.forEach(pillar => {
+                    ctx.save();
+                    ctx.shadowColor = pillar.color;
+                    ctx.shadowBlur = 15;
+                    const gradient = ctx.createLinearGradient(pillar.x, pillar.y - pillar.height/2, pillar.x + pillar.width, pillar.y + pillar.height/2);
+                    gradient.addColorStop(0, pillar.color);
+                    gradient.addColorStop(0.5, '#ffffff');
+                    gradient.addColorStop(1, pillar.color);
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(pillar.x, pillar.y - pillar.height/2, pillar.width, pillar.height);
+                    ctx.restore();
+                });
+
+                // 绘制火球
+                this.fireballs.forEach(fireball => {
+                    ctx.save();
+                    ctx.shadowColor = fireball.color;
+                    ctx.shadowBlur = 20;
+                    const gradient = ctx.createRadialGradient(fireball.x, fireball.y, 0, fireball.x, fireball.y, fireball.size);
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.3, fireball.color);
+                    gradient.addColorStop(1, '#ff0000');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(fireball.x, fireball.y, fireball.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制雪花
+                this.snowflakes.forEach(snowflake => {
+                    ctx.save();
+                    ctx.globalAlpha = snowflake.alpha;
+                    ctx.translate(snowflake.x, snowflake.y);
+                    ctx.rotate(snowflake.rotation);
+                    ctx.strokeStyle = snowflake.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI * 2 * i) / 6;
+                        const x1 = Math.cos(angle) * snowflake.size;
+                        const y1 = Math.sin(angle) * snowflake.size;
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(x1, y1);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 绘制火焰碎片
+                this.fireExplosions.forEach(fire => {
+                    ctx.save();
+                    ctx.globalAlpha = fire.alpha;
+                    ctx.translate(fire.x, fire.y);
+                    ctx.rotate(fire.rotation);
+                    ctx.fillStyle = fire.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, fire.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 显示连击
+                if (this.combo1 > 1) {
+                    ctx.fillStyle = '#00ffff';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`❄️ ${this.combo1}连击！`, 15, 85);
+                }
+                
+                if (this.combo2 > 1) {
+                    ctx.fillStyle = '#ff4500';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🔥 ${this.combo2}连击！`, canvas.width - 15, 85);
+                }
+            }
+        }
+
+        class Player {
+            constructor(x, y, color, name, symbol) {
+                this.x = x;
+                this.y = y;
+                this.width = 35;
+                this.height = 50;
+                this.color = color;
+                this.name = name;
+                this.symbol = symbol;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.onGround = false;
+                this.floor = 0;
+                this.facingRight = true;
+                this.invulnerable = 0;
+            }
+
+            update() {
+                const config = speedConfigs[currentSpeed];
+                
+                this.velocityY += config.gravity;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+                const groundY = this.floor === 0 ? canvas.height - 80 : canvas.height - 250;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                this.velocityX *= 0.8;
+                if (this.invulnerable > 0) this.invulnerable--;
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 2) % 2) return;
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.symbol, this.x + this.width/2, this.y + 28);
+
+                // 血条
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.fillRect(this.x - 3, this.y - 10, this.width + 6, 4);
+                
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(this.x - 3, this.y - 10, (this.width + 6) * (this.health / this.maxHealth), 4);
+            }
+        }
+
+        let player1, player2, attackSystem;
+        const keys = {};
+        document.addEventListener('keydown', (e) => keys[e.key] = true);
+        document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        function selectSpeed(speed) {
+            currentSpeed = speed;
+            document.getElementById('speedSelector').style.display = 'none';
+            document.getElementById('currentMode').style.display = 'block';
+            document.getElementById('attackStatus').style.display = 'flex';
+            document.getElementById('modeText').textContent = speedConfigs[speed].modeName;
+            
+            player1 = new Player(80, 150, '#00ffff', 'player1', '❄️');
+            player2 = new Player(680, 150, '#ff4500', 'player2', '🔥');
+            attackSystem = new AttackSystem();
+            
+            gameStarted = true;
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameStarted) return;
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (!player1 || !player2 || !attackSystem) return;
+            const config = speedConfigs[currentSpeed];
+
+            // 玩家1控制
+            if (keys['a']) {
+                player1.velocityX = -config.moveSpeed;
+                player1.facingRight = false;
+            } else if (keys['d']) {
+                player1.velocityX = config.moveSpeed;
+                player1.facingRight = true;
+            }
+
+            if (keys['w'] && player1.onGround) player1.velocityY = -config.jumpPower;
+
+            if (keys['e'] && !keys.ePressed) {
+                player1.floor = player1.floor === 0 ? 1 : 0;
+                keys.ePressed = true;
+            } else if (!keys['e']) keys.ePressed = false;
+
+            // 玩家1攻击（带冷却检查）
+            if (keys['1'] && !keys.onePressed) {
+                attackSystem.player1Attack(1, player1, player2);
+                keys.onePressed = true;
+            } else if (!keys['1']) keys.onePressed = false;
+
+            if (keys['2'] && !keys.twoPressed) {
+                attackSystem.player1Attack(2, player1, player2);
+                keys.twoPressed = true;
+            } else if (!keys['2']) keys.twoPressed = false;
+
+            if (keys['3'] && !keys.threePressed) {
+                attackSystem.player1Attack(3, player1, player2);
+                keys.threePressed = true;
+            } else if (!keys['3']) keys.threePressed = false;
+
+            // 玩家2控制
+            if (keys['ArrowLeft']) {
+                player2.velocityX = -config.moveSpeed;
+                player2.facingRight = false;
+            } else if (keys['ArrowRight']) {
+                player2.velocityX = config.moveSpeed;
+                player2.facingRight = true;
+            }
+
+            if (keys['ArrowUp'] && player2.onGround) player2.velocityY = -config.jumpPower;
+
+            if (keys['Shift'] && !keys.shiftPressed) {
+                player2.floor = player2.floor === 0 ? 1 : 0;
+                keys.shiftPressed = true;
+            } else if (!keys['Shift']) keys.shiftPressed = false;
+
+            // 玩家2攻击（带冷却检查）
+            if (keys['j'] && !keys.jPressed) {
+                attackSystem.player2Attack('j', player2, player1);
+                keys.jPressed = true;
+            } else if (!keys['j']) keys.jPressed = false;
+
+            if (keys['k'] && !keys.kPressed) {
+                attackSystem.player2Attack('k', player2, player1);
+                keys.kPressed = true;
+            } else if (!keys['k']) keys.kPressed = false;
+
+            if (keys['l'] && !keys.lPressed) {
+                attackSystem.player2Attack('l', player2, player1);
+                keys.lPressed = true;
+            } else if (!keys['l']) keys.lPressed = false;
+
+            player1.update();
+            player2.update();
+            attackSystem.update();
+
+            if (player1.health <= 0 || player2.health <= 0) {
+                const winner = player1.health > 0 ? '冰霜拳皇' : '烈焰拳王';
+                const finalMode = speedConfigs[currentSpeed].modeName;
+                setTimeout(() => {
+                    alert(`🎉 ${winner}获胜！\n\n${finalMode} + 冷却系统结束！\n⚡冰霜拳皇连击: ${attackSystem.combo1}\n⚡烈焰拳王连击: ${attackSystem.combo2}\n\n按F5重新选择速度和冷却设置！`);
+                    location.reload();
+                }, 100);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 背景
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#0a0a0a');
+            bgGradient.addColorStop(1, '#1a1a2e');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 地面
+            [0, 1].forEach(floor => {
+                const groundY = floor === 0 ? canvas.height - 80 : canvas.height - 250;
+                ctx.fillStyle = floor === 0 ? '#333' : '#444';
+                ctx.fillRect(0, groundY, canvas.width, 80);
+            });
+
+            if (player1 && player2 && attackSystem) {
+                attackSystem.draw(ctx);
+                player1.draw(ctx);
+                player2.draw(ctx);
+
+                // 血条显示
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`❄️ ${player1.health}`, 15, 35);
+                
+                ctx.textAlign = 'right';
+                ctx.fillText(`🔥 ${player2.health}`, canvas.width - 15, 35);
+
+                // 速度和冷却提示
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`⚡ ${speedConfigs[currentSpeed].modeName} + 冷却系统 ⚡`, canvas.width/2, 55);
+            }
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>

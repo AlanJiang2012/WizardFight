@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌿 纯净草地格斗游戏</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        canvas {
+            border: 2px solid #32CD32;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(50, 205, 50, 0.3);
+        }
+        
+        .background-info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+        
+        .controls {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+        
+        .control-item {
+            margin: 2px 0;
+            color: #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    
+    <div class="background-info">
+        <div>🌿 纯净草地格斗</div>
+        <div>📍 固定草地背景</div>
+        <div>📍 无地面障碍</div>
+    </div>
+    
+    <div class="controls">
+        <div class="control-item">冰霜拳皇：WASD移动，123攻击</div>
+        <div class="control-item">烈焰拳王：方向键移动，JKL攻击</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        
+        // 创建背景图像
+        const backgroundImage = new Image();
+        backgroundImage.src = '7a2feed31e214e398b47967bd7940e44~tplv-a9rns2rl98-web-preview-watermark.png';
+        
+        let imageLoaded = false;
+        backgroundImage.onload = function() {
+            imageLoaded = true;
+            console.log('固定草地背景已加载！');
+        };
+
+        // 背景绘制函数 - 固定草地背景
+        function drawBackground() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 固定绘制草地背景
+            if (imageLoaded) {
+                ctx.save();
+                
+                // 计算图片适应画布的尺寸
+                const imgAspect = backgroundImage.width / backgroundImage.height;
+                const canvasAspect = canvas.width / canvas.height;
+                
+                let drawWidth, drawHeight, offsetX, offsetY;
+                
+                // 使用cover模式，确保背景完全覆盖画布
+                if (imgAspect > canvasAspect) {
+                    drawHeight = canvas.height;
+                    drawWidth = drawHeight * imgAspect;
+                    offsetX = (canvas.width - drawWidth) / 2;
+                    offsetY = 0;
+                } else {
+                    drawWidth = canvas.width;
+                    drawHeight = drawWidth / imgAspect;
+                    offsetX = 0;
+                    offsetY = (canvas.height - drawHeight) / 2;
+                }
+                
+                // 绘制草地背景
+                ctx.drawImage(backgroundImage, offsetX, offsetY, drawWidth, drawHeight);
+                
+                // 添加柔和的草地色调叠加
+                const grassOverlay = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grassOverlay.addColorStop(0, 'rgba(34, 139, 34, 0.05)');
+                grassOverlay.addColorStop(0.5, 'rgba(50, 205, 50, 0.02)');
+                grassOverlay.addColorStop(1, 'rgba(0, 100, 0, 0.08)');
+                ctx.fillStyle = grassOverlay;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.restore();
+            } else {
+                // 备用背景
+                const grassGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grassGradient.addColorStop(0, '#87CEEB');
+                grassGradient.addColorStop(0.7, '#98D8E8');
+                grassGradient.addColorStop(1, '#B0E0E6');
+                ctx.fillStyle = grassGradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        class Player {
+            constructor(x, y, color, name, symbol) {
+                this.x = x;
+                this.y = y;
+                this.width = 35;
+                this.height = 50;
+                this.color = color;
+                this.name = name;
+                this.symbol = symbol;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.onGround = false;
+                this.facingRight = true;
+                this.invulnerable = 0;
+            }
+
+            update() {
+                const moveSpeed = 4.0;
+                const jumpPower = 7.5;
+                const gravity = 0.3;
+                
+                this.velocityY += gravity;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+                // 简化的地面判定 - 画布底部
+                const groundY = canvas.height - 80;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                this.velocityX *= 0.8;
+                if (this.invulnerable > 0) this.invulnerable--;
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 2) % 2) return;
+
+                // 添加角色阴影
+                const shadowY = canvas.height - 75;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.fillRect(this.x + 3, shadowY, this.width, 5);
+                
+                // 绘制角色
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                // 添加角色边框
+                ctx.strokeStyle = this.color === '#00ffff' ? '#00bfff' : '#ff6600';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+                // 角色符号
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.symbol, this.x + this.width/2, this.y + 28);
+
+                // 血条背景
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 3, this.y - 12, this.width + 6, 6);
+                
+                // 血条
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(this.x - 3, this.y - 12, (this.width + 6) * (this.health / this.maxHealth), 6);
+            }
+        }
+
+        class AttackSystem {
+            constructor() {
+                this.pillars = [];
+                this.snowflakes = [];
+                this.fireballs = [];
+                this.fireExplosions = [];
+                this.combo1 = 0;
+                this.combo2 = 0;
+                this.lastAttackTime1 = 0;
+                this.lastAttackTime2 = 0;
+                this.particles = [];
+            }
+
+            player1Attack(type, player, target) {
+                const attackTypes = {
+                    1: { name: '轻击冰柱', width: 15, height: 50, damage: 8, snowflakes: 6, color: '#00ffff' },
+                    2: { name: '重击冰柱', width: 20, height: 65, damage: 12, snowflakes: 10, color: '#00bfff' },
+                    3: { name: '特殊冰柱', width: 25, height: 80, damage: 16, snowflakes: 14, color: '#1e90ff' }
+                };
+
+                const config = attackTypes[type];
+                const pillarX = player.x + (player.facingRight ? player.width : -config.width);
+                const pillarY = player.y + player.height / 2;
+                const pillarVx = player.facingRight ? 8 : -8;
+
+                const pillar = {
+                    x: pillarX, y: pillarY, vx: pillarVx, width: config.width, height: config.height,
+                    damage: config.damage, color: config.color, snowflakes: config.snowflakes,
+                    life: 60, maxLife: 60, type: 'ice', owner: 'player1'
+                };
+
+                this.pillars.push(pillar);
+                this.combo1++;
+                this.lastAttackTime1 = Date.now();
+                this.createAttackParticles(pillar.x, pillar.y, '#00ffff');
+                return pillar;
+            }
+
+            player2Attack(type, player, target) {
+                const attackTypes = {
+                    j: { name: '轻击火球', size: 20, damage: 8, fireballs: 5, color: '#ff4500' },
+                    k: { name: '重击火球', size: 25, damage: 12, fireballs: 8, color: '#ff3300' },
+                    l: { name: '特殊火球', size: 30, damage: 16, fireballs: 12, color: '#ff0000' }
+                };
+
+                const config = attackTypes[type];
+                const fireballX = player.x + (player.facingRight ? player.width : -config.size);
+                const fireballY = player.y + player.height / 2;
+                const fireballVx = player.facingRight ? 8 : -8;
+
+                const fireball = {
+                    x: fireballX, y: fireballY, vx: fireballVx, size: config.size,
+                    damage: config.damage, color: config.color, fireballs: config.fireballs,
+                    life: 60, maxLife: 60, type: 'fire', owner: 'player2'
+                };
+
+                this.fireballs.push(fireball);
+                this.combo2++;
+                this.lastAttackTime2 = Date.now();
+                this.createAttackParticles(fireball.x, fireball.y, '#ff4500');
+                return fireball;
+            }
+
+            createAttackParticles(x, y, color) {
+                for (let i = 0; i < 6; i++) {
+                    this.particles.push({
+                        x: x, y: y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+                        color: color, life: 15, maxLife: 15, size: 2 + Math.random() * 3
+                    });
+                }
+            }
+
+            update() {
+                // 更新粒子
+                this.particles = this.particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.life--;
+                    particle.alpha = particle.life / particle.maxLife;
+                    return particle.life > 0;
+                });
+
+                // 更新冰柱
+                this.pillars = this.pillars.filter(pillar => {
+                    pillar.x += pillar.vx;
+                    pillar.life--;
+                    
+                    const target = pillar.owner === 'player1' ? player2 : player1;
+                    if (target &&
+                        pillar.x >= target.x && pillar.x <= target.x + target.width &&
+                        pillar.y >= target.y && pillar.y <= target.y + target.height &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - pillar.damage);
+                        target.velocityX = pillar.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+
+                    if (pillar.x < 0 || pillar.x > canvas.width || pillar.life <= 0) {
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新火球
+                this.fireballs = this.fireballs.filter(fireball => {
+                    fireball.x += fireball.vx;
+                    fireball.life--;
+                    
+                    const target = fireball.owner === 'player2' ? player1 : player2;
+                    if (target &&
+                        Math.abs(fireball.x - (target.x + target.width/2)) < target.width/2 + fireball.size/2 &&
+                        Math.abs(fireball.y - (target.y + target.height/2)) < target.height/2 + fireball.size/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - fireball.damage);
+                        target.velocityX = fireball.vx > 0 ? 6 : -6;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+
+                    if (fireball.x < 0 || fireball.x > canvas.width || fireball.life <= 0) {
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新雪花
+                this.snowflakes = this.snowflakes.filter(snowflake => {
+                    snowflake.x += snowflake.vx;
+                    snowflake.y += snowflake.vy;
+                    snowflake.vy += snowflake.gravity;
+                    snowflake.rotation += snowflake.rotationSpeed;
+                    snowflake.life--;
+                    snowflake.alpha = snowflake.life / snowflake.maxLife;
+                    return snowflake.life > 0;
+                });
+
+                // 更新火焰碎片
+                this.fireExplosions = this.fireExplosions.filter(fire => {
+                    fire.x += fire.vx;
+                    fire.y += fire.vy;
+                    fire.vy += fire.gravity;
+                    fire.rotation += fire.rotationSpeed;
+                    fire.life--;
+                    fire.alpha = fire.life / fire.maxLife;
+                    return fire.life > 0;
+                });
+
+                if (Date.now() - this.lastAttackTime1 > 1000) this.combo1 = 0;
+                if (Date.now() - this.lastAttackTime2 > 1000) this.combo2 = 0;
+            }
+
+            splitIntoSnowflakes(pillar) {
+                for (let i = 0; i < pillar.snowflakes; i++) {
+                    const angle = (Math.PI * 2 * i) / pillar.snowflakes + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.snowflakes.push({
+                        x: pillar.x, y: pillar.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#00ffff', alpha: 1, gravity: 0.12,
+                        owner: pillar.owner
+                    });
+                }
+            }
+
+            splitIntoFireballs(fireball) {
+                for (let i = 0; i < fireball.fireballs; i++) {
+                    const angle = (Math.PI * 2 * i) / fireball.fireballs + (Math.random() - 0.5) * 0.6;
+                    const speed = 2 + Math.random() * 4;
+                    this.fireExplosions.push({
+                        x: fireball.x, y: fireball.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 2, life: 35, maxLife: 35, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.3, color: '#ff4500', alpha: 1, gravity: 0.12,
+                        owner: fireball.owner
+                    });
+                }
+            }
+
+            draw(ctx) {
+                // 绘制粒子
+                this.particles.forEach(particle => {
+                    ctx.save();
+                    ctx.globalAlpha = particle.alpha;
+                    ctx.fillStyle = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制冰柱
+                this.pillars.forEach(pillar => {
+                    ctx.save();
+                    ctx.shadowColor = pillar.color;
+                    ctx.shadowBlur = 15;
+                    const gradient = ctx.createLinearGradient(pillar.x, pillar.y - pillar.height/2, pillar.x + pillar.width, pillar.y + pillar.height/2);
+                    gradient.addColorStop(0, pillar.color);
+                    gradient.addColorStop(0.5, '#ffffff');
+                    gradient.addColorStop(1, pillar.color);
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(pillar.x, pillar.y - pillar.height/2, pillar.width, pillar.height);
+                    ctx.restore();
+                });
+
+                // 绘制火球
+                this.fireballs.forEach(fireball => {
+                    ctx.save();
+                    ctx.shadowColor = fireball.color;
+                    ctx.shadowBlur = 20;
+                    const gradient = ctx.createRadialGradient(fireball.x, fireball.y, 0, fireball.x, fireball.y, fireball.size);
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.3, fireball.color);
+                    gradient.addColorStop(1, '#ff0000');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(fireball.x, fireball.y, fireball.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制雪花
+                this.snowflakes.forEach(snowflake => {
+                    ctx.save();
+                    ctx.globalAlpha = snowflake.alpha;
+                    ctx.translate(snowflake.x, snowflake.y);
+                    ctx.rotate(snowflake.rotation);
+                    ctx.strokeStyle = snowflake.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI * 2 * i) / 6;
+                        const x1 = Math.cos(angle) * snowflake.size;
+                        const y1 = Math.sin(angle) * snowflake.size;
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(x1, y1);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 绘制火焰碎片
+                this.fireExplosions.forEach(fire => {
+                    ctx.save();
+                    ctx.globalAlpha = fire.alpha;
+                    ctx.translate(fire.x, fire.y);
+                    ctx.rotate(fire.rotation);
+                    ctx.fillStyle = fire.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, fire.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 显示连击
+                if (this.combo1 > 1) {
+                    ctx.fillStyle = '#00ffff';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`❄️ ${this.combo1}连击！`, 15, 85);
+                }
+                
+                if (this.combo2 > 1) {
+                    ctx.fillStyle = '#ff4500';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🔥 ${this.combo2}连击！`, canvas.width - 15, 85);
+                }
+            }
+        }
+
+        let player1, player2, attackSystem;
+        const keys = {};
+        document.addEventListener('keydown', (e) => keys[e.key] = true);
+        document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        // 等待背景加载完成后初始化游戏
+        backgroundImage.onload = function() {
+            imageLoaded = true;
+            initGame();
+        };
+
+        function initGame() {
+            player1 = new Player(100, canvas.height - 150, '#00ffff', '冰霜拳皇', '❄️');
+            player2 = new Player(650, canvas.height - 150, '#ff4500', '烈焰拳王', '🔥');
+            attackSystem = new AttackSystem();
+            gameLoop();
+        }
+
+        function gameLoop() {
+            // 更新玩家
+            updatePlayer1();
+            updatePlayer2();
+            
+            player1.update();
+            player2.update();
+            attackSystem.update();
+            
+            // 绘制固定草地背景
+            drawBackground();
+            
+            player1.draw(ctx);
+            player2.draw(ctx);
+            attackSystem.draw(ctx);
+            
+            // 显示血条
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`❄️冰霜拳皇: ${player1.health}`, 15, 30);
+            
+            ctx.textAlign = 'right';
+            ctx.fillText(`🔥烈焰拳王: ${player2.health}`, canvas.width - 15, 30);
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updatePlayer1() {
+            if (!player1) return;
+            
+            // 移动
+            if (keys['a'] || keys['A']) {
+                player1.velocityX = -4;
+                player1.facingRight = false;
+            }
+            if (keys['d'] || keys['D']) {
+                player1.velocityX = 4;
+                player1.facingRight = true;
+            }
+            if ((keys['w'] || keys['W']) && player1.onGround) {
+                player1.velocityY = -7.5;
+            }
+            
+            // 攻击
+            if (keys['1']) {
+                attackSystem.player1Attack(1, player1, player2);
+                keys['1'] = false;
+            }
+            if (keys['2']) {
+                attackSystem.player1Attack(2, player1, player2);
+                keys['2'] = false;
+            }
+            if (keys['3']) {
+                attackSystem.player1Attack(3, player1, player2);
+                keys['3'] = false;
+            }
+        }
+
+        function updatePlayer2() {
+            if (!player2) return;
+            
+            // 移动
+            if (keys['ArrowLeft']) {
+                player2.velocityX = -4;
+                player2.facingRight = false;
+            }
+            if (keys['ArrowRight']) {
+                player2.velocityX = 4;
+                player2.facingRight = true;
+            }
+            if (keys['ArrowUp'] && player2.onGround) {
+                player2.velocityY = -7.5;
+            }
+            
+            // 攻击
+            if (keys['j'] || keys['J']) {
+                attackSystem.player2Attack('j', player2, player1);
+                keys['j'] = keys['J'] = false;
+            }
+            if (keys['k'] || keys['K']) {
+                attackSystem.player2Attack('k', player2, player1);
+                keys['k'] = keys['K'] = false;
+            }
+            if (keys['l'] || keys['L']) {
+                attackSystem.player2Attack('l', player2, player1);
+                keys['l'] = keys['L'] = false;
+            }
+        }
+
+        // 如果图片已经缓存，直接初始化
+        if (backgroundImage.complete) {
+            initGame();
+        }
+    </script>
+</body>
+</html>

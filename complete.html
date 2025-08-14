@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥊 双人2D拳击游戏 - 英雄选择版</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #game {
+            display: block;
+            margin: 0 auto;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        
+        #menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .menu-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .menu-container h1 {
+            color: #fff;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .menu-container button {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+            color: #fff;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+        
+        /* 角色选择界面 */
+        .character-select {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .select-container {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #fff;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 1000px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .select-container h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+        
+        .character-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .character-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .character-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(255, 255, 255, 0.1);
+        }
+        
+        .character-card.selected {
+            border-color: #ff4757;
+            background: rgba(255, 71, 87, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .character-icon {
+            font-size: 4em;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .character-name {
+            color: #fff;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .character-desc {
+            color: #ccc;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .character-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .stat {
+            color: #fff;
+            font-size: 0.8em;
+        }
+        
+        .stat-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        
+        .player-selection {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .player-area {
+            text-align: center;
+        }
+        
+        .player-area h2 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .selection-buttons {
+            text-align: center;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        
+        .selection-buttons button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .confirm-btn {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            color: #fff;
+        }
+        
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.4);
+        }
+        
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border: 1px solid #fff;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 游戏界面 */
+        .game-ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            color: #fff;
+            font-size: 16px;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .controls-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    
+    <!-- 主菜单 -->
+    <div id="menu">
+        <div class="menu-container">
+            <h1>🥊 双人2D拳击游戏</h1>
+            <h2 style="color: #70a1ff; margin-bottom: 30px;">英雄选择华丽版</h2>
+            <button class="start-btn" onclick="showCharacterSelect()">选择英雄</button>
+            <button class="start-btn" onclick="showControls()">查看控制</button>
+        </div>
+    </div>
+    
+    <!-- 角色选择界面 -->
+    <div class="character-select" id="characterSelect">
+        <div class="select-container">
+            <h1>选择你的英雄</h1>
+            <div class="player-selection">
+                <div class="player-area">
+                    <h2>玩家1</h2>
+                    <div class="character-grid">
+                        <div class="character-card" data-char="fire" onclick="selectCharacter(1, 'fire')">
+                            <span class="character-icon">🔥</span>
+                            <div class="character-name">烈焰拳王</div>
+                            <div class="character-desc">掌控火焰之力的拳击大师，攻击力极大，能够造成毁灭性的火焰伤害</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 90%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 70%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="lightning" onclick="selectCharacter(1, 'lightning')">
+                            <span class="character-icon">⚡</span>
+                            <div class="character-name">雷电快拳</div>
+                            <div class="character-desc">以闪电速度著称的拳击手，速度极快，能够瞬间接近敌人发动攻击</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 100%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 50%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="shadow" onclick="selectCharacter(1, 'shadow')">
+                            <span class="character-icon">🌑</span>
+                            <div class="character-name">暗影拳师</div>
+                            <div class="character-desc">来自暗影世界的神秘拳师，平衡的能力使其在任何战斗中都能游刃有余</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 70%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 80%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="ice" onclick="selectCharacter(1, 'ice')">
+                            <span class="character-icon">❄️</span>
+                            <div class="character-name">冰霜拳皇</div>
+                            <div class="character-desc">掌控冰霜之力的拳击皇帝，攻击范围极广，冰柱攻击会分裂成20个华丽雪花</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 85%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 50%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 100%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="player-area">
+                    <h2>玩家2</h2>
+                    <div class="character-grid">
+                        <div class="character-card" data-char="fire" onclick="selectCharacter(2, 'fire')">
+                            <span class="character-icon">🔥</span>
+                            <div class="character-name">烈焰拳王</div>
+                            <div class="character-desc">掌控火焰之力的拳击大师，攻击力极大，能够造成毁灭性的火焰伤害</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 90%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 70%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="lightning" onclick="selectCharacter(2, 'lightning')">
+                            <span class="character-icon">⚡</span>
+                            <div class="character-name">雷电快拳</div>
+                            <div class="character-desc">以闪电速度著称的拳击手，速度极快，能够瞬间接近敌人发动攻击</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 100%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 50%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="shadow" onclick="selectCharacter(2, 'shadow')">
+                            <span class="character-icon">🌑</span>
+                            <div class="character-name">暗影拳师</div>
+                            <div class="character-desc">来自暗影世界的神秘拳师，平衡的能力使其在任何战斗中都能游刃有余</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 70%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 80%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 60%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="character-card" data-char="ice" onclick="selectCharacter(2, 'ice')">
+                            <span class="character-icon">❄️</span>
+                            <div class="character-name">冰霜拳皇</div>
+                            <div class="character-desc">掌控冰霜之力的拳击皇帝，攻击范围极广，冰柱攻击会分裂成20个华丽雪花</div>
+                            <div class="character-stats">
+                                <div class="stat">
+                                    攻击
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 85%; background: #ff4757;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    速度
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 50%; background: #ffa502;"></div></div>
+                                </div>
+                                <div class="stat">
+                                    范围
+                                    <div class="stat-bar"><div class="stat-fill" style="width: 100%; background: #70a1ff;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="selection-buttons">
+                <button class="back-btn" onclick="hideCharacterSelect()">返回</button>
+                <button class="confirm-btn" onclick="startGame()">开始战斗</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'menu';
+        let player1, player2;
+        let selectedCharacters = { player1: 'fire', player2: 'lightning' };
+        const keys = {};
+
+        // 英雄数据
+        const heroes = {
+            fire: {
+                id: 'fire',
+                name: '烈焰拳王',
+                icon: '🔥',
+                color: '#ff4757',
+                attack: 9,
+                speed: 6,
+                range: 7,
+                desc: '掌控火焰之力的拳击大师',
+                special: '火焰爆裂拳',
+                abilities: { damage: 1.4, speed: 1.0, range: 1.1 }
+            },
+            lightning: {
+                id: 'lightning',
+                name: '雷电快拳',
+                icon: '⚡',
+                color: '#5f27cd',
+                attack: 6,
+                speed: 9,
+                range: 5,
+                desc: '以闪电速度著称的拳击手',
+                special: '雷电瞬移击',
+                abilities: { damage: 1.0, speed: 1.5, range: 0.9 }
+            },
+            shadow: {
+                id: 'shadow',
+                name: '暗影拳师',
+                icon: '🌑',
+                color: '#2f3542',
+                attack: 7,
+                speed: 8,
+                range: 6,
+                desc: '来自暗影世界的神秘拳师',
+                special: '暗影分身术',
+                abilities: { damage: 1.1, speed: 1.2, range: 1.0 }
+            },
+            ice: {
+                id: 'ice',
+                name: '冰霜拳皇',
+                icon: '❄️',
+                color: '#70a1ff',
+                attack: 8,
+                speed: 5,
+                range: 9,
+                desc: '掌控冰霜之力的拳击皇帝',
+                special: '冰霜雪华葬',
+                abilities: { damage: 1.2, speed: 0.9, range: 1.3 }
+            }
+        };
+
+        // 玩家类
+        class Player {
+            constructor(x, y, hero, playerNum) {
+                this.x = x;
+                this.y = y;
+                this.width = 60;
+                this.height = 80;
+                this.hero = hero;
+                this.playerNum = playerNum;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.energy = 100;
+                this.maxEnergy = 100;
+                this.onGround = false;
+                this.floor = 0;
+                this.facingRight = true;
+                this.attackCooldown = 0;
+                this.invulnerable = 0;
+                this.particles = [];
+                this.specialCooldown = 0;
+                
+                // 英雄加成
+                this.damage = hero.attack * hero.abilities.damage;
+                this.speed = hero.speed * hero.abilities.speed;
+                this.range = hero.range * hero.abilities.range;
+            }
+
+            update() {
+                if (!this.onGround) {
+                    this.velocityY += 0.5;
+                }
+
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                // 严格的边界检查
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+                if (this.y < 0) {
+                    this.y = 0;
+                    this.velocityY = 0;
+                }
+
+                const groundY = this.floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                if (this.invulnerable > 0) this.invulnerable--;
+                if (this.specialCooldown > 0) this.specialCooldown--;
+
+                this.updateParticles();
+                this.regenerateEnergy();
+            }
+
+            regenerateEnergy() {
+                if (this.energy < this.maxEnergy) {
+                    this.energy = Math.min(this.maxEnergy, this.energy + 0.5);
+                }
+            }
+
+            updateParticles() {
+                this.particles = this.particles.filter(particle => {
+                    if (particle.type === 'pillar') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy || 0;
+                        particle.life--;
+
+                        // 冰霜拳皇的冰柱
+                        if (this.hero.id === 'ice') {
+                            const target = this === player1 ? player2 : player1;
+                            if (target && 
+                                particle.x >= target.x && particle.x <= target.x + target.width &&
+                                particle.y >= target.y && particle.y <= target.y + target.height &&
+                                this.floor === target.floor && target.invulnerable <= 0) {
+                                
+                                target.health = Math.max(0, target.health - this.damage);
+                                target.velocityX = this.facingRight ? 8 : -8;
+                                target.invulnerable = 30;
+                                
+                                this.createIceCrack(target.x + target.width/2, target.y + target.height/2);
+                                return false;
+                            }
+
+                            if (particle.life <= 0 || particle.x < 0 || particle.x > canvas.width) {
+                                this.splitPillarIntoSnowflakes(particle);
+                                return false;
+                            }
+                        }
+                    } else if (particle.type === 'snowflake') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.life--;
+                        particle.rotation += particle.rotationSpeed;
+
+                        const target = this === player1 ? player2 : player1;
+                        const distance = Math.sqrt(
+                            Math.pow(particle.x - (target.x + target.width/2), 2) + 
+                            Math.pow(particle.y - (target.y + target.height/2), 2)
+                        );
+
+                        if (distance < 25 && this.floor === target.floor && target.invulnerable <= 0) {
+                            target.health = Math.max(0, target.health - 8);
+                            target.velocityX = particle.vx > 0 ? 3 : -3;
+                            target.invulnerable = 20;
+                            
+                            this.createIceCrack(target.x + target.width/2, target.y + target.height/2);
+                            return false;
+                        }
+
+                        return particle.life > 0;
+                    } else if (particle.type === 'crack') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.rotation += particle.rotationSpeed;
+                        particle.life--;
+                        return particle.life > 0;
+                    } else if (particle.type === 'fire') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.life--;
+                        particle.size *= 0.98;
+                        return particle.life > 0 && particle.size > 1;
+                    } else if (particle.type === 'lightning') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.life--;
+                        particle.alpha *= 0.95;
+                        return particle.life > 0 && particle.alpha > 0.1;
+                    } else if (particle.type === 'shadow') {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        particle.life--;
+                        particle.alpha *= 0.98;
+                        return particle.life > 0;
+                    }
+                    return true;
+                });
+            }
+
+            attack(type) {
+                if (this.attackCooldown > 0) return;
+
+                if (type === 'special' && this.hero.id === 'ice') {
+                    if (this.energy < 30) return;
+                    this.energy -= 30;
+                    this.createIcePillar();
+                } else {
+                    // 普通攻击
+                    const energyCost = type === 'special' ? 25 : 10;
+                    if (this.energy < energyCost) return;
+                    
+                    this.energy -= energyCost;
+                    this.attackCooldown = 15;
+
+                    const attackRange = this.range * 15;
+                    const attackX = this.facingRight ? this.x + this.width : this.x - attackRange;
+                    const attackY = this.y + this.height / 2;
+
+                    const target = this === player1 ? player2 : player1;
+                    if (target && 
+                        attackX + attackRange >= target.x && attackX <= target.x + target.width &&
+                        attackY >= target.y && attackY <= target.y + target.height &&
+                        this.floor === target.floor && target.invulnerable <= 0) {
+                        
+                        const damage = (type === 'special' ? 25 : 15) * (this.damage / 8);
+                        target.health = Math.max(0, target.health - damage);
+                        target.velocityX = this.facingRight ? 8 : -8;
+                        target.invulnerable = 25;
+                        
+                        // 英雄特效
+                        this.createHeroEffect(target.x + target.width/2, target.y + target.height/2);
+                    }
+                }
+            }
+
+            createIcePillar() {
+                const pillar = {
+                    type: 'pillar',
+                    x: this.x + (this.facingRight ? this.width : -40),
+                    y: this.y + this.height / 2,
+                    width: 40,
+                    height: 20,
+                    vx: this.facingRight ? 8 : -8,
+                    life: 60,
+                    color: '#70a1ff'
+                };
+                this.particles.push(pillar);
+            }
+
+            splitPillarIntoSnowflakes(pillar) {
+                for (let i = 0; i < 20; i++) {
+                    const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.5;
+                    const speed = 2 + Math.random() * 3;
+                    const snowflake = {
+                        type: 'snowflake',
+                        x: pillar.x,
+                        y: pillar.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1,
+                        life: 45 + Math.random() * 15,
+                        size: 4 + Math.random() * 3,
+                        color: '#ffffff',
+                        rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.1
+                    };
+                    this.particles.push(snowflake);
+                }
+            }
+
+            createIceCrack(x, y) {
+                for (let i = 0; i < 15; i++) {
+                    const angle = (Math.PI * 2 * i) / 15 + Math.random() * 0.5;
+                    const speed = 1 + Math.random() * 3;
+                    const crack = {
+                        type: 'crack',
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 20 + Math.random() * 10,
+                        size: 3 + Math.random() * 4,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.2,
+                        color: '#a8d8ff'
+                    };
+                    this.particles.push(crack);
+                }
+            }
+
+            createHeroEffect(x, y) {
+                switch(this.hero.id) {
+                    case 'fire':
+                        this.createFireEffect(x, y);
+                        break;
+                    case 'lightning':
+                        this.createLightningEffect(x, y);
+                        break;
+                    case 'shadow':
+                        this.createShadowEffect(x, y);
+                        break;
+                    case 'ice':
+                        this.createIceCrack(x, y);
+                        break;
+                }
+            }
+
+            createFireEffect(x, y) {
+                for (let i = 0; i < 8; i++) {
+                    const angle = (Math.PI * 2 * i) / 8;
+                    const speed = 2 + Math.random() * 2;
+                    const fire = {
+                        type: 'fire',
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 25 + Math.random() * 10,
+                        size: 5 + Math.random() * 3,
+                        color: '#ff4757'
+                    };
+                    this.particles.push(fire);
+                }
+            }
+
+            createLightningEffect(x, y) {
+                for (let i = 0; i < 5; i++) {
+                    const lightning = {
+                        type: 'lightning',
+                        x: x + (Math.random() - 0.5) * 40,
+                        y: y + (Math.random() - 0.5) * 40,
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 0.5) * 8,
+                        life: 10,
+                        alpha: 1,
+                        color: '#5f27cd'
+                    };
+                    this.particles.push(lightning);
+                }
+            }
+
+            createShadowEffect(x, y) {
+                for (let i = 0; i < 6; i++) {
+                    const shadow = {
+                        type: 'shadow',
+                        x: x + (Math.random() - 0.5) * 30,
+                        y: y + (Math.random() - 0.5) * 30,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 20,
+                        alpha: 0.8,
+                        color: '#2f3542'
+                    };
+                    this.particles.push(shadow);
+                }
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 3) % 2) return;
+
+                // 英雄光环效果
+                ctx.save();
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = this.hero.color;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2 + 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // 绘制角色
+                const gradient = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
+                gradient.addColorStop(0, this.hero.color);
+                gradient.addColorStop(1, this.adjustColor(this.hero.color, -30));
+                ctx.fillStyle = gradient;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                // 英雄图标
+                ctx.fillStyle = '#fff';
+                ctx.font = '24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.hero.icon, this.x + this.width/2, this.y - 5);
+
+                // 英雄名称
+                ctx.font = '12px Arial';
+                ctx.fillText(this.hero.name, this.x + this.width/2, this.y + this.height + 15);
+
+                // 血条背景
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 5, this.y - 25, this.width + 10, 8);
+                
+                // 血条
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                const healthGradient = ctx.createLinearGradient(this.x, this.y - 25, this.x + this.width, this.y - 25);
+                healthGradient.addColorStop(0, healthColor);
+                healthGradient.addColorStop(1, this.adjustColor(healthColor, -20));
+                ctx.fillStyle = healthGradient;
+                ctx.fillRect(this.x - 5, this.y - 25, (this.width + 10) * (this.health / this.maxHealth), 8);
+
+                // 能量条背景
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 5, this.y - 35, this.width + 10, 6);
+                
+                // 能量条
+                const energyGradient = ctx.createLinearGradient(this.x, this.y - 35, this.x + this.width, this.y - 35);
+                energyGradient.addColorStop(0, '#0099ff');
+                energyGradient.addColorStop(1, '#0066cc');
+                ctx.fillStyle = energyGradient;
+                ctx.fillRect(this.x - 5, this.y - 35, (this.width + 10) * (this.energy / this.maxEnergy), 6);
+
+                // 楼层指示器
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText(`楼层 ${this.floor}`, this.x + this.width/2, this.y + this.height + 25);
+
+                // 绘制华丽特效
+                this.drawParticles(ctx);
+            }
+
+            drawParticles(ctx) {
+                this.particles.forEach(particle => {
+                    ctx.save();
+                    
+                    if (particle.alpha !== undefined) {
+                        ctx.globalAlpha = particle.alpha;
+                    }
+
+                    if (particle.type === 'pillar' && this.hero.id === 'ice') {
+                        const gradient = ctx.createLinearGradient(
+                            particle.x, particle.y - particle.height/2,
+                            particle.x + particle.width, particle.y + particle.height/2
+                        );
+                        gradient.addColorStop(0, '#70a1ff');
+                        gradient.addColorStop(0.5, '#a8d8ff');
+                        gradient.addColorStop(1, '#c8e6ff');
+                        ctx.fillStyle = gradient;
+                        
+                        // 冰柱发光效果
+                        ctx.shadowColor = '#70a1ff';
+                        ctx.shadowBlur = 10;
+                        ctx.fillRect(particle.x, particle.y - particle.height/2, particle.width, particle.height);
+                        ctx.shadowBlur = 0;
+                    } else if (particle.type === 'snowflake') {
+                        ctx.fillStyle = particle.color;
+                        ctx.translate(particle.x, particle.y);
+                        ctx.rotate(particle.rotation);
+                        
+                        // 雪花晶体效果
+                        ctx.beginPath();
+                        for (let i = 0; i < 6; i++) {
+                            const angle = (Math.PI * 2 * i) / 6;
+                            const x1 = Math.cos(angle) * particle.size;
+                            const y1 = Math.sin(angle) * particle.size;
+                            const x2 = Math.cos(angle + Math.PI) * particle.size;
+                            const y2 = Math.sin(angle + Math.PI) * particle.size;
+                            ctx.moveTo(x1, y1);
+                            ctx.lineTo(x2, y2);
+                        }
+                        ctx.strokeStyle = particle.color;
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        
+                        // 雪花中心
+                        ctx.beginPath();
+                        ctx.arc(0, 0, particle.size/3, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (particle.type === 'crack') {
+                        ctx.translate(particle.x, particle.y);
+                        ctx.rotate(particle.rotation);
+                        
+                        // 冰裂晶体效果
+                        ctx.fillStyle = particle.color;
+                        ctx.beginPath();
+                        ctx.moveTo(-particle.size, 0);
+                        ctx.lineTo(0, -particle.size);
+                        ctx.lineTo(particle.size, 0);
+                        ctx.lineTo(0, particle.size);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        // 发光边缘
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    } else if (particle.type === 'fire') {
+                        // 火焰粒子效果
+                        const fireGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, particle.size);
+                        fireGradient.addColorStop(0, '#ff4757');
+                        fireGradient.addColorStop(0.5, '#ff6b7a');
+                        fireGradient.addColorStop(1, '#ffa502');
+                        ctx.fillStyle = fireGradient;
+                        ctx.beginPath();
+                        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (particle.type === 'lightning') {
+                        // 雷电效果
+                        ctx.strokeStyle = particle.color;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(particle.x, particle.y);
+                        ctx.lineTo(particle.x + (Math.random() - 0.5) * 20, particle.y + (Math.random() - 0.5) * 20);
+                        ctx.stroke();
+                    } else if (particle.type === 'shadow') {
+                        // 暗影效果
+                        ctx.fillStyle = particle.color;
+                        ctx.globalAlpha = particle.alpha * 0.7;
+                        ctx.fillRect(particle.x - particle.size/2, particle.y - particle.size/2, particle.size, particle.size);
+                    }
+                    
+                    ctx.restore();
+                });
+            }
+
+            adjustColor(color, amount) {
+                const num = parseInt(color.replace("#", ""), 16);
+                const amt = Math.round(2.55 * amount);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+        }
+
+        // 键盘事件
+        document.addEventListener('keydown', (e) => keys[e.key.toLowerCase()] = true);
+        document.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+
+        // 角色选择
+        function showCharacterSelect() {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('characterSelect').style.display = 'flex';
+        }
+
+        function hideCharacterSelect() {
+            document.getElementById('characterSelect').style.display = 'none';
+            document.getElementById('menu').style.display = 'flex';
+        }
+
+        function selectCharacter(player, heroId) {
+            selectedCharacters[`player${player}`] = heroId;
+            document.querySelectorAll(`#characterSelect .player-area:nth-child(${player}) .character-card`).forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`#characterSelect .player-area:nth-child(${player}) [data-char="${heroId}"]`).classList.add('selected');
+        }
+
+        function showControls() {
+            alert('🎮 游戏控制说明\n\n📍 玩家1控制：\n• WASD - 移动\n• E - 切换楼层\n• J - 轻攻击\n• K - 中攻击\n• L - 特殊攻击\n\n📍 玩家2控制：\n• 方向键 - 移动\n• Shift - 切换楼层\n• 数字键1 - 轻攻击\n• 数字键2 - 中攻击\n• 数字键3 - 特殊攻击\n\n⚡ 英雄特色：\n• 冰霜拳皇：冰柱攻击分裂成20个雪花\n• 烈焰拳王：火焰爆裂特效\n• 雷电快拳：闪电瞬移效果\n• 暗影拳师：暗影分身特效');
+        }
+
+        // 开始游戏
+        function startGame() {
+            gameState = 'playing';
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('characterSelect').style.display = 'none';
+            
+            const hero1 = heroes[selectedCharacters.player1];
+            const hero2 = heroes[selectedCharacters.player2];
+            
+            player1 = new Player(100, 200, hero1, 1);
+            player2 = new Player(600, 200, hero2, 2);
+        }
+
+        // 游戏循环
+        // 游戏循环
+        function gameLoop() {
+            if (gameState === 'playing') {
+                update();
+                draw();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (!player1 || !player2) return;
+
+            // 玩家1控制
+            if (keys['a']) player1.velocityX = -player1.speed;
+            else if (keys['d']) player1.velocityX = player1.speed;
+            else player1.velocityX = 0;
+
+            if (keys['w'] && player1.onGround) player1.velocityY = -8;
+
+            if (keys['e'] && !keys.ePressed) {
+                player1.floor = player1.floor === 0 ? 1 : 0;
+                keys.ePressed = true;
+            } else if (!keys['e']) {
+                keys.ePressed = false;
+            }
+
+            if (keys['j'] && !keys.jPressed) {
+                player1.attack('light');
+                keys.jPressed = true;
+            } else if (!keys['j']) {
+                keys.jPressed = false;
+            }
+
+            if (keys['k'] && !keys.kPressed) {
+                player1.attack('medium');
+                keys.kPressed = true;
+            } else if (!keys['k']) {
+                keys.kPressed = false;
+            }
+
+            if (keys['l'] && !keys.lPressed) {
+                player1.attack('special');
+                keys.lPressed = true;
+            } else if (!keys['l']) {
+                keys.lPressed = false;
+            }
+
+            // 玩家2控制
+            if (keys['arrowleft']) player2.velocityX = -player2.speed;
+            else if (keys['arrowright']) player2.velocityX = player2.speed;
+            else player2.velocityX = 0;
+
+            if (keys['arrowup'] && player2.onGround) player2.velocityY = -8;
+
+            if (keys['shift'] && !keys.shiftPressed) {
+                player2.floor = player2.floor === 0 ? 1 : 0;
+                keys.shiftPressed = true;
+            } else if (!keys['shift']) {
+                keys.shiftPressed = false;
+            }
+
+            if (keys['1'] && !keys.onePressed) {
+                player2.attack('light');
+                keys.onePressed = true;
+            } else if (!keys['1']) {
+                keys.onePressed = false;
+            }
+
+            if (keys['2'] && !keys.twoPressed) {
+                player2.attack('medium');
+                keys.twoPressed = true;
+            } else if (!keys['2']) {
+                keys.twoPressed = false;
+            }
+
+            if (keys['3'] && !keys.threePressed) {
+                player2.attack('special');
+                keys.threePressed = true;
+            } else if (!keys['3']) {
+                keys.threePressed = false;
+            }
+
+            player1.update();
+            player2.update();
+
+            // 检查胜负
+            if (player1.health <= 0 || player2.health <= 0) {
+                const winner = player1.health > 0 ? player1.hero.name : player2.hero.name;
+                const winnerPlayer = player1.health > 0 ? '玩家1' : '玩家2';
+                setTimeout(() => {
+                    alert(`🎉 ${winnerPlayer} (${winner}) 获胜！\n\n${winnerPlayer}使用${winner}取得了胜利！`);
+                    location.reload();
+                }, 100);
+                gameState = 'ended';
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 华丽背景
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#1a1a2e');
+            bgGradient.addColorStop(0.5, '#16213e');
+            bgGradient.addColorStop(1, '#0f1419');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 添加星空效果
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    Math.random() * 2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            }
+
+            // 绘制地面
+            [0, 1].forEach(floor => {
+                const groundY = floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                const groundGradient = ctx.createLinearGradient(0, groundY, 0, groundY + 100);
+                groundGradient.addColorStop(0, floor === 0 ? '#333' : '#444');
+                groundGradient.addColorStop(1, floor === 0 ? '#222' : '#333');
+                ctx.fillStyle = groundGradient;
+                ctx.fillRect(0, groundY, canvas.width, 100);
+                
+                // 地面边缘发光
+                ctx.strokeStyle = this.adjustColor(floor === 0 ? '#333' : '#444', 50);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, groundY);
+                ctx.lineTo(canvas.width, groundY);
+                ctx.stroke();
+            });
+
+            if (player1 && player2) {
+                player1.draw(ctx);
+                player2.draw(ctx);
+
+                // 游戏UI
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`玩家1: ${player1.hero.name}`, 10, 25);
+                ctx.fillText(`玩家2: ${player2.hero.name}`, canvas.width - 200, 25);
+            }
+
+            // 控制提示
+            if (gameState === 'playing') {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('玩家1: WASD移动 E换层 JKL攻击 | 玩家2: 方向键移动 Shift换层 123攻击', canvas.width/2, canvas.height - 10);
+            }
+        }
+
+        // 启动游戏
+        gameLoop();
+    </script>
+</body>
+</html>

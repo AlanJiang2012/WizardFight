@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥊 近战格斗 - 极短射程版本</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        canvas {
+            border: 3px solid #70a1ff;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 100%);
+            box-shadow: 0 0 30px rgba(112, 161, 255, 0.3);
+        }
+        
+        .range-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff4757;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 71, 87, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        
+        .melee-mode {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffa502;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 165, 2, 0.5);
+        }
+        
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(15, 15, 35, 0.95), rgba(26, 26, 46, 0.95));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .start-panel {
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.1), rgba(255, 165, 2, 0.1));
+            border: 2px solid rgba(255, 71, 87, 0.5);
+            border-radius: 30px;
+            padding: 50px;
+            text-align: center;
+            color: #fff;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 40px rgba(255, 71, 87, 0.2);
+            max-width: 600px;
+        }
+        
+        .melee-info {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #ff4757, #ffa502);
+            color: #fff;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            border-radius: 15px;
+            cursor: pointer;
+            margin: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.3);
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="1000" height="700"></canvas>
+    
+    <div class="range-indicator">
+        🥊 近战格斗 - 极短射程
+    </div>
+    
+    <div class="melee-mode">
+        射程: 仅40像素 | 必须贴身战斗
+    </div>
+    
+    <div class="start-screen" id="startScreen">
+        <div class="start-panel">
+            <h1>🥊 近战格斗</h1>
+            <h2>❄️ 冰霜拳皇 vs 🔥 烈焰拳王</h2>
+            
+            <div class="melee-info">
+                <strong>⚡ 射程调整:</strong><br>
+                • 攻击射程: 仅40像素 (超短)<br>
+                • 必须贴身才能命中<br>
+                • 近战特效: 拳头冲击波<br>
+                • 移动速度: 2.5单位/帧<br>
+                • 真正的格斗技巧考验！
+            </div>
+            
+            <div style="margin: 30px 0;">
+                <div style="margin: 15px 0; color: #70a1ff;">
+                    <strong>❄️ 冰霜拳皇</strong><br>
+                    WASD移动 | E换层 | 123近战攻击
+                </div>
+                <div style="margin: 15px 0; color: #ff4757;">
+                    <strong>🔥 烈焰拳王</strong><br>
+                    方向键移动 | Shift换层 | JKL近战攻击
+                </div>
+            </div>
+            <button class="start-btn" onclick="startGame()">开始贴身格斗！</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let gameStarted = false;
+
+        // 近战攻击系统
+        class MeleeAttackSystem {
+            constructor() {
+                this.punches = [];
+                this.kicks = [];
+                this.impactWaves = [];
+                this.combo1 = 0;
+                this.combo2 = 0;
+                this.lastAttackTime1 = 0;
+                this.lastAttackTime2 = 0;
+            }
+
+            createPunch(player, target, type) {
+                const punchTypes = {
+                    1: { name: '轻拳', damage: 8, range: 40, color: '#70a1ff', size: 25 },
+                    2: { name: '重拳', damage: 15, range: 40, color: '#5f9ea0', size: 35 },
+                    3: { name: '特殊拳', damage: 22, range: 40, color: '#4682b4', size: 45 }
+                };
+
+                const config = punchTypes[type];
+                const direction = player.facingRight ? 1 : -1;
+                const punchX = player.x + (player.facingRight ? player.width : -config.range);
+                const punchY = player.y + player.height / 2;
+
+                const punch = {
+                    x: punchX, y: punchY, range: config.range, damage: config.damage,
+                    color: config.color, size: config.size, life: 15, maxLife: 15,
+                    direction: direction, owner: player.name, type: 'punch'
+                };
+
+                this.punches.push(punch);
+                this.combo1++;
+                this.lastAttackTime1 = Date.now();
+                return punch;
+            }
+
+            createFirePunch(player, target, type) {
+                const punchTypes = {
+                    j: { name: '轻火拳', damage: 8, range: 40, color: '#ff6b6b', size: 25 },
+                    k: { name: '重火拳', damage: 15, range: 40, color: '#ff4757', size: 35 },
+                    l: { name: '特殊火拳', damage: 22, range: 40, color: '#ff3838', size: 45 }
+                };
+
+                const config = punchTypes[type];
+                const direction = player.facingRight ? 1 : -1;
+                const punchX = player.x + (player.facingRight ? player.width : -config.range);
+                const punchY = player.y + player.height / 2;
+
+                const punch = {
+                    x: punchX, y: punchY, range: config.range, damage: config.damage,
+                    color: config.color, size: config.size, life: 15, maxLife: 15,
+                    direction: direction, owner: player.name, type: 'firePunch'
+                };
+
+                this.kicks.push(punch);
+                this.combo2++;
+                this.lastAttackTime2 = Date.now();
+                return punch;
+            }
+
+            update() {
+                // 更新冰拳攻击
+                this.punches = this.punches.filter(punch => {
+                    punch.life--;
+                    
+                    const target = punch.owner === 'player1' ? player2 : player1;
+                    if (target && 
+                        Math.abs(punch.x - (target.x + target.width/2)) < punch.range &&
+                        Math.abs(punch.y - (target.y + target.height/2)) < target.height/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - punch.damage);
+                        target.velocityX = punch.direction * 4;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.createImpactWave(punch.x, punch.y, punch.color);
+                        return false;
+                    }
+                    
+                    return punch.life > 0;
+                });
+
+                // 更新火拳攻击
+                this.kicks = this.kicks.filter(kick => {
+                    kick.life--;
+                    
+                    const target = kick.owner === 'player2' ? player1 : player2;
+                    if (target && 
+                        Math.abs(kick.x - (target.x + target.width/2)) < kick.range &&
+                        Math.abs(kick.y - (target.y + target.height/2)) < target.height/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - kick.damage);
+                        target.velocityX = kick.direction * 4;
+                        target.velocityY = -3;
+                        target.invulnerable = 25;
+                        this.createImpactWave(kick.x, kick.y, kick.color);
+                        return false;
+                    }
+                    
+                    return kick.life > 0;
+                });
+
+                // 更新冲击波
+                this.impactWaves = this.impactWaves.filter(wave => {
+                    wave.radius += 2;
+                    wave.alpha -= 0.08;
+                    return wave.alpha > 0;
+                });
+
+                if (Date.now() - this.lastAttackTime1 > 1500) this.combo1 = 0;
+                if (Date.now() - this.lastAttackTime2 > 1500) this.combo2 = 0;
+            }
+
+            createImpactWave(x, y, color) {
+                this.impactWaves.push({
+                    x: x, y: y, radius: 0, maxRadius: 25, alpha: 1, color: color
+                });
+            }
+
+            draw(ctx) {
+                // 绘制冰拳攻击
+                this.punches.forEach(punch => {
+                    ctx.save();
+                    ctx.globalAlpha = punch.life / punch.maxLife;
+                    ctx.strokeStyle = punch.color;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(punch.x, punch.y, punch.size, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = punch.color;
+                    ctx.globalAlpha = 0.3;
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制火拳攻击
+                this.kicks.forEach(kick => {
+                    ctx.save();
+                    ctx.globalAlpha = kick.life / kick.maxLife;
+                    ctx.strokeStyle = kick.color;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(kick.x, kick.y, kick.size, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = kick.color;
+                    ctx.globalAlpha = 0.3;
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制冲击波
+                this.impactWaves.forEach(wave => {
+                    ctx.save();
+                    ctx.globalAlpha = wave.alpha;
+                    ctx.strokeStyle = wave.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 显示连击
+                if (this.combo1 > 1) {
+                    ctx.fillStyle = '#70a1ff';
+                    ctx.font = 'bold 18px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`❄️ ${this.combo1}连击！`, 20, 80);
+                }
+                
+                if (this.combo2 > 1) {
+                    ctx.fillStyle = '#ff4757';
+                    ctx.font = 'bold 18px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🔥 ${this.combo2}连击！`, canvas.width - 20, 80);
+                }
+            }
+        }
+
+        // 近战玩家类
+        class MeleePlayer {
+            constructor(x, y, color, name, symbol) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 70;
+                this.color = color;
+                this.name = name;
+                this.symbol = symbol;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.onGround = false;
+                this.floor = 0;
+                this.facingRight = true;
+                this.attackCooldown = 0;
+                this.invulnerable = 0;
+            }
+
+            update() {
+                if (!this.onGround) this.velocityY += 0.25;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+                if (this.y < 0) { this.y = 0; this.velocityY = 0; }
+
+                const groundY = this.floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                if (this.invulnerable > 0) this.invulnerable--;
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 3) % 2) return;
+
+                ctx.save();
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2 + 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.symbol, this.x + this.width/2, this.y + 35);
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 5, this.y - 15, this.width + 10, 6);
+                
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(this.x - 5, this.y - 15, (this.width + 10) * (this.health / this.maxHealth), 6);
+            }
+        }
+
+        // 游戏状态
+        let player1, player2, attackSystem;
+        const keys = {};
+        document.addEventListener('keydown', (e) => keys[e.key] = true);
+        document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameStarted = true;
+            player1 = new MeleePlayer(100, 200, '#70a1ff', 'player1', '❄️');
+            player2 = new MeleePlayer(850, 200, '#ff4757', 'player2', '🔥');
+            attackSystem = new MeleeAttackSystem();
+            
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameStarted) return;
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (!player1 || !player2 || !attackSystem) return;
+
+            // 玩家1控制
+            if (keys['a']) {
+                player1.velocityX = -2.5;
+                player1.facingRight = false;
+            } else if (keys['d']) {
+                player1.velocityX = 2.5;
+                player1.facingRight = true;
+            } else {
+                player1.velocityX = 0;
+            }
+
+            if (keys['w'] && player1.onGround) player1.velocityY = -4;
+
+            if (keys['e'] && !keys.ePressed) {
+                player1.floor = player1.floor === 0 ? 1 : 0;
+                keys.ePressed = true;
+            } else if (!keys['e']) keys.ePressed = false;
+
+            // 玩家1近战攻击 - 极短射程
+            if (keys['1'] && !keys.onePressed) {
+                attackSystem.createPunch(player1, player2, 1);
+                keys.onePressed = true;
+            } else if (!keys['1']) keys.onePressed = false;
+
+            if (keys['2'] && !keys.twoPressed) {
+                attackSystem.createPunch(player1, player2, 2);
+                keys.twoPressed = true;
+            } else if (!keys['2']) keys.twoPressed = false;
+
+            if (keys['3'] && !keys.threePressed) {
+                attackSystem.createPunch(player1, player2, 3);
+                keys.threePressed = true;
+            } else if (!keys['3']) keys.threePressed = false;
+
+            // 玩家2控制
+            if (keys['ArrowLeft']) {
+                player2.velocityX = -2.5;
+                player2.facingRight = false;
+            } else if (keys['ArrowRight']) {
+                player2.velocityX = 2.5;
+                player2.facingRight = true;
+            } else {
+                player2.velocityX = 0;
+            }
+
+            if (keys['ArrowUp'] && player2.onGround) player2.velocityY = -4;
+
+            if (keys['Shift'] && !keys.shiftPressed) {
+                player2.floor = player2.floor === 0 ? 1 : 0;
+                keys.shiftPressed = true;
+            } else if (!keys['Shift']) keys.shiftPressed = false;
+
+            // 玩家2近战攻击 - 极短射程
+            if (keys['j'] && !keys.jPressed) {
+                attackSystem.createFirePunch(player2, player1, 'j');
+                keys.jPressed = true;
+            } else if (!keys['j']) keys.jPressed = false;
+
+            if (keys['k'] && !keys.kPressed) {
+                attackSystem.createFirePunch(player2, player1, 'k');
+                keys.kPressed = true;
+            } else if (!keys['k']) keys.kPressed = false;
+
+            if (keys['l'] && !keys.lPressed) {
+                attackSystem.createFirePunch(player2, player1, 'l');
+                keys.lPressed = true;
+            } else if (!keys['l']) keys.lPressed = false;
+
+            player1.update();
+            player2.update();
+            attackSystem.update();
+
+            if (player1.health <= 0 || player2.health <= 0) {
+                const winner = player1.health > 0 ? '冰霜拳皇' : '烈焰拳王';
+                setTimeout(() => {
+                    alert(`🎉 ${winner}获胜！\n\n近战格斗结束！\n冰霜拳皇连击: ${attackSystem.combo1}\n烈焰拳王连击: ${attackSystem.combo2}`);
+                    location.reload();
+                }, 100);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 背景星空
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < 80; i++) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.4})`;
+                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 1, 1);
+            }
+
+            // 绘制地面
+            [0, 1].forEach(floor => {
+                const groundY = floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                const groundGradient = ctx.createLinearGradient(0, groundY, 0, groundY + 100);
+                groundGradient.addColorStop(0, floor === 0 ? '#333' : '#444');
+                groundGradient.addColorStop(1, floor === 0 ? '#222' : '#333');
+                ctx.fillStyle = groundGradient;
+                ctx.fillRect(0, groundY, canvas.width, 100);
+                ctx.strokeStyle = floor === 0 ? '#70a1ff' : '#ff4757';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(0, groundY);
+                ctx.lineTo(canvas.width, groundY);
+                ctx.stroke();
+            });
+
+            if (player1 && player2 && attackSystem) {
+                attackSystem.draw(ctx);
+                player1.draw(ctx);
+                player2.draw(ctx);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`❄️ 冰霜拳皇: ${player1.health}`, 20, 50);
+                
+                ctx.textAlign = 'right';
+                ctx.fillText(`🔥 烈焰拳王: ${player2.health}`, canvas.width - 20, 50);
+
+                // 显示射程提示
+                ctx.fillStyle = '#ffa502';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('🥊 必须贴身才能攻击！', canvas.width/2, 100);
+            }
+        }
+
+        // 启动游戏
+        gameLoop();
+    </script>
+</body>
+</html>

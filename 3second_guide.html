@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥊 3秒下饭操作指南</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        canvas {
+            border: 3px solid #70a1ff;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 100%);
+            box-shadow: 0 0 30px rgba(112, 161, 255, 0.3);
+        }
+        
+        .guide-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(15, 15, 35, 0.9));
+            border: 2px solid #70a1ff;
+            border-radius: 20px;
+            padding: 30px;
+            color: #fff;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 40px rgba(112, 161, 255, 0.5);
+            z-index: 1000;
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .countdown {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #ff4757;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .guide-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #70a1ff;
+            text-shadow: 0 0 10px rgba(112, 161, 255, 0.8);
+        }
+        
+        .guide-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        
+        .player-guide {
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .player1 {
+            background: rgba(112, 161, 255, 0.2);
+            border-color: #70a1ff;
+        }
+        
+        .player2 {
+            background: rgba(255, 71, 87, 0.2);
+            border-color: #ff4757;
+        }
+        
+        .key-display {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #70a1ff, #ff4757);
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(112, 161, 255, 0.3);
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(112, 161, 255, 0.5);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            to { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+        
+        .hidden {
+            animation: fadeOut 0.5s ease-out forwards;
+        }
+        
+        .floating-controls {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #70a1ff;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .floating-controls.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="1000" height="700"></canvas>
+    
+    <div class="floating-controls" id="floatingControls">
+        冰霜拳皇: 123攻击 | 烈焰拳王: JKL攻击
+    </div>
+    
+    <div class="guide-popup" id="guidePopup">
+        <div class="countdown" id="countdown">3</div>
+        <div class="guide-title">🥊 下饭操作指南</div>
+        
+        <div class="guide-grid">
+            <div class="player-guide player1">
+                <h3>❄️ 冰霜拳皇</h3>
+                <div>移动: <span class="key-display">WASD</span></div>
+                <div>换层: <span class="key-display">E</span></div>
+                <div>攻击:</div>
+                <div><span class="key-display">1</span>轻拳冰柱</div>
+                <div><span class="key-display">2</span>重拳冰柱</div>
+                <div><span class="key-display">3</span>特殊冰柱</div>
+            </div>
+            
+            <div class="player-guide player2">
+                <h3>🔥 烈焰拳王</h3>
+                <div>移动: <span class="key-display">↑←↓→</span></div>
+                <div>换层: <span class="key-display">Shift</span></div>
+                <div>攻击:</div>
+                <div><span class="key-display">J</span>轻拳火球</div>
+                <div><span class="key-display">K</span>重拳火球</div>
+                <div><span class="key-display">L</span>特殊火球</div>
+            </div>
+        </div>
+        
+        <button class="start-btn" onclick="startGame()">开始战斗！</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let gameStarted = false;
+        let guideTimer = null;
+
+        // 攻击系统类
+        class AttackSystem {
+            constructor() {
+                this.pillars = [];
+                this.snowflakes = [];
+                this.iceCracks = [];
+                this.fireballs = [];
+                this.fireExplosions = [];
+                this.combo1 = 0;
+                this.combo2 = 0;
+                this.lastAttackTime1 = 0;
+                this.lastAttackTime2 = 0;
+            }
+
+            player1Attack(type, player, target) {
+                const attackTypes = {
+                    1: { name: '轻拳冰柱', width: 20, height: 60, damage: 15, snowflakes: 8, color: '#a8d8ff', speed: 12 },
+                    2: { name: '重拳冰柱', width: 30, height: 80, damage: 25, snowflakes: 12, color: '#70a1ff', speed: 15 },
+                    3: { name: '特殊冰柱', width: 40, height: 100, damage: 35, snowflakes: 16, color: '#5f9ea0', speed: 18 }
+                };
+
+                const config = attackTypes[type];
+                const pillarX = player.x + (player.facingRight ? player.width : -config.width);
+                const pillarY = player.y + player.height / 2;
+                const pillarVx = player.facingRight ? config.speed : -config.speed;
+
+                const pillar = {
+                    x: pillarX, y: pillarY, vx: pillarVx, width: config.width, height: config.height,
+                    damage: config.damage, color: config.color, snowflakes: config.snowflakes,
+                    life: 60, maxLife: 60, type: 'ice', owner: 'player1', trail: [], glow: 1
+                };
+
+                this.pillars.push(pillar);
+                this.combo1++;
+                this.lastAttackTime1 = Date.now();
+                return pillar;
+            }
+
+            player2Attack(type, player, target) {
+                const attackTypes = {
+                    j: { name: '轻拳火球', size: 25, damage: 15, fireballs: 6, color: '#ff6b6b', speed: 12 },
+                    k: { name: '重拳火球', size: 35, damage: 25, fireballs: 10, color: '#ff4757', speed: 15 },
+                    l: { name: '特殊火球', size: 45, damage: 35, fireballs: 14, color: '#ff3838', speed: 18 }
+                };
+
+                const config = attackTypes[type];
+                const fireballX = player.x + (player.facingRight ? player.width : -config.size);
+                const fireballY = player.y + player.height / 2;
+                const fireballVx = player.facingRight ? config.speed : -config.speed;
+
+                const fireball = {
+                    x: fireballX, y: fireballY, vx: fireballVx, size: config.size,
+                    damage: config.damage, color: config.color, fireballs: config.fireballs,
+                    life: 60, maxLife: 60, type: 'fire', owner: 'player2', trail: [], glow: 1
+                };
+
+                this.fireballs.push(fireball);
+                this.combo2++;
+                this.lastAttackTime2 = Date.now();
+                return fireball;
+            }
+
+            update() {
+                // 更新冰柱
+                this.pillars = this.pillars.filter(pillar => {
+                    pillar.x += pillar.vx;
+                    pillar.life--;
+                    pillar.glow = Math.sin((pillar.maxLife - pillar.life) * 0.3) * 0.5 + 0.5;
+                    pillar.trail.push({ x: pillar.x, y: pillar.y, alpha: pillar.life / pillar.maxLife });
+                    if (pillar.trail.length > 8) pillar.trail.shift();
+
+                    const target = pillar.owner === 'player1' ? player2 : player1;
+                    if (target && 
+                        pillar.x >= target.x && pillar.x <= target.x + target.width &&
+                        pillar.y >= target.y && pillar.y <= target.y + target.height &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - pillar.damage);
+                        target.velocityX = pillar.vx > 0 ? 10 : -10;
+                        target.velocityY = -3;
+                        target.invulnerable = 30;
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+
+                    if (pillar.x < 0 || pillar.x > canvas.width || pillar.life <= 0) {
+                        this.splitIntoSnowflakes(pillar);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新火球
+                this.fireballs = this.fireballs.filter(fireball => {
+                    fireball.x += fireball.vx;
+                    fireball.life--;
+                    fireball.glow = Math.sin((fireball.maxLife - fireball.life) * 0.3) * 0.5 + 0.5;
+                    fireball.trail.push({ x: fireball.x, y: fireball.y, alpha: fireball.life / fireball.maxLife });
+                    if (fireball.trail.length > 6) fireball.trail.shift();
+
+                    const target = fireball.owner === 'player2' ? player1 : player2;
+                    if (target && 
+                        Math.abs(fireball.x - (target.x + target.width/2)) < target.width/2 + fireball.size/2 &&
+                        Math.abs(fireball.y - (target.y + target.height/2)) < target.height/2 + fireball.size/2 &&
+                        target.invulnerable <= 0) {
+                        
+                        target.health = Math.max(0, target.health - fireball.damage);
+                        target.velocityX = fireball.vx > 0 ? 10 : -10;
+                        target.velocityY = -3;
+                        target.invulnerable = 30;
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+
+                    if (fireball.x < 0 || fireball.x > canvas.width || fireball.life <= 0) {
+                        this.splitIntoFireballs(fireball);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // 更新雪花
+                this.snowflakes = this.snowflakes.filter(snowflake => {
+                    snowflake.x += snowflake.vx;
+                    snowflake.y += snowflake.vy;
+                    snowflake.vy += snowflake.gravity;
+                    snowflake.rotation += snowflake.rotationSpeed;
+                    snowflake.life--;
+                    snowflake.alpha = snowflake.life / snowflake.maxLife;
+
+                    const target = snowflake.owner === 'player1' ? player2 : player1;
+                    const distance = Math.sqrt(
+                        Math.pow(snowflake.x - (target.x + target.width/2), 2) + 
+                        Math.pow(snowflake.y - (target.y + target.height/2), 2)
+                    );
+
+                    if (distance < 25 && target.invulnerable <= 0) {
+                        target.health = Math.max(0, target.health - 5);
+                        target.velocityX = snowflake.vx > 0 ? 2 : -2;
+                        target.invulnerable = 15;
+                        return false;
+                    }
+                    return snowflake.life > 0;
+                });
+
+                // 更新火焰碎片
+                this.fireExplosions = this.fireExplosions.filter(fire => {
+                    fire.x += fire.vx;
+                    fire.y += fire.vy;
+                    fire.vy += fire.gravity;
+                    fire.rotation += fire.rotationSpeed;
+                    fire.life--;
+                    fire.alpha = fire.life / fire.maxLife;
+                    
+                    const target = fire.owner === 'player2' ? player1 : player2;
+                    const distance = Math.sqrt(
+                        Math.pow(fire.x - (target.x + target.width/2), 2) + 
+                        Math.pow(fire.y - (target.y + target.height/2), 2)
+                    );
+
+                    if (distance < 25 && target.invulnerable <= 0) {
+                        target.health = Math.max(0, target.health - 5);
+                        target.velocityX = fire.vx > 0 ? 2 : -2;
+                        target.invulnerable = 15;
+                        return false;
+                    }
+                    return fire.life > 0;
+                });
+
+                if (Date.now() - this.lastAttackTime1 > 1000) this.combo1 = 0;
+                if (Date.now() - this.lastAttackTime2 > 1000) this.combo2 = 0;
+            }
+
+            splitIntoSnowflakes(pillar) {
+                for (let i = 0; i < pillar.snowflakes; i++) {
+                    const angle = (Math.PI * 2 * i) / pillar.snowflakes + (Math.random() - 0.5) * 0.5;
+                    const speed = 2 + Math.random() * 4;
+                    this.snowflakes.push({
+                        x: pillar.x, y: pillar.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 3, life: 60, maxLife: 60, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.2, color: '#ffffff', alpha: 1, gravity: 0.1,
+                        owner: pillar.owner
+                    });
+                }
+            }
+
+            splitIntoFireballs(fireball) {
+                for (let i = 0; i < fireball.fireballs; i++) {
+                    const angle = (Math.PI * 2 * i) / fireball.fireballs + (Math.random() - 0.5) * 0.5;
+                    const speed = 2 + Math.random() * 4;
+                    this.fireExplosions.push({
+                        x: fireball.x, y: fireball.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+                        size: 3 + Math.random() * 3, life: 60, maxLife: 60, rotation: Math.random() * Math.PI * 2,
+                        rotationSpeed: (Math.random() - 0.5) * 0.2, color: '#ff6b6b', alpha: 1, gravity: 0.1,
+                        owner: fireball.owner
+                    });
+                }
+            }
+
+            draw(ctx) {
+                // 绘制冰柱
+                this.pillars.forEach(pillar => {
+                    ctx.save();
+                    ctx.shadowColor = pillar.color;
+                    ctx.shadowBlur = 10 * pillar.glow;
+                    const gradient = ctx.createLinearGradient(pillar.x, pillar.y - pillar.height/2, pillar.x + pillar.width, pillar.y + pillar.height/2);
+                    gradient.addColorStop(0, pillar.color);
+                    gradient.addColorStop(0.5, '#ffffff');
+                    gradient.addColorStop(1, pillar.color);
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(pillar.x, pillar.y - pillar.height/2, pillar.width, pillar.height);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(pillar.x, pillar.y - pillar.height/2, pillar.width, pillar.height);
+                    ctx.restore();
+                });
+
+                // 绘制火球
+                this.fireballs.forEach(fireball => {
+                    ctx.save();
+                    ctx.shadowColor = fireball.color;
+                    ctx.shadowBlur = 15 * fireball.glow;
+                    const gradient = ctx.createRadialGradient(fireball.x, fireball.y, 0, fireball.x, fireball.y, fireball.size);
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.3, fireball.color);
+                    gradient.addColorStop(1, '#ff3838');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(fireball.x, fireball.y, fireball.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 绘制雪花
+                this.snowflakes.forEach(snowflake => {
+                    ctx.save();
+                    ctx.globalAlpha = snowflake.alpha;
+                    ctx.translate(snowflake.x, snowflake.y);
+                    ctx.rotate(snowflake.rotation);
+                    ctx.strokeStyle = snowflake.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI * 2 * i) / 6;
+                        const x1 = Math.cos(angle) * snowflake.size;
+                        const y1 = Math.sin(angle) * snowflake.size;
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(x1, y1);
+                        const x2 = Math.cos(angle + Math.PI/6) * snowflake.size * 0.5;
+                        const y2 = Math.sin(angle + Math.PI/6) * snowflake.size * 0.5;
+                        ctx.moveTo(x1 * 0.7, y1 * 0.7);
+                        ctx.lineTo(x2, y2);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 绘制火焰碎片
+                this.fireExplosions.forEach(fire => {
+                    ctx.save();
+                    ctx.globalAlpha = fire.alpha;
+                    ctx.translate(fire.x, fire.y);
+                    ctx.rotate(fire.rotation);
+                    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, fire.size);
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.5, fire.color);
+                    gradient.addColorStop(1, '#ff3838');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, fire.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 显示连击
+                if (this.combo1 > 1) {
+                    ctx.fillStyle = '#70a1ff';
+                    ctx.font = 'bold 20px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`❄️ ${this.combo1}连击！`, 20, 80);
+                }
+                
+                if (this.combo2 > 1) {
+                    ctx.fillStyle = '#ff4757';
+                    ctx.font = 'bold 20px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🔥 ${this.combo2}连击！`, canvas.width - 20, 80);
+                }
+            }
+        }
+
+        // 玩家类
+        class Player {
+            constructor(x, y, color, name, symbol) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 70;
+                this.color = color;
+                this.name = name;
+                this.symbol = symbol;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.onGround = false;
+                this.floor = 0;
+                this.facingRight = true;
+                this.attackCooldown = 0;
+                this.invulnerable = 0;
+            }
+
+            update() {
+                if (!this.onGround) this.velocityY += 0.5;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+                if (this.y < 0) { this.y = 0; this.velocityY = 0; }
+
+                const groundY = this.floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                if (this.y + this.height > groundY) {
+                    this.y = groundY - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                if (this.invulnerable > 0) this.invulnerable--;
+            }
+
+            draw(ctx) {
+                if (this.invulnerable > 0 && Math.floor(this.invulnerable / 3) % 2) return;
+
+                ctx.save();
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2 + 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.symbol, this.x + this.width/2, this.y + 35);
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(this.x - 5, this.y - 15, this.width + 10, 6);
+                
+                const healthColor = this.health > 50 ? '#00ff00' : this.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(this.x - 5, this.y - 15, (this.width + 10) * (this.health / this.maxHealth), 6);
+            }
+        }
+
+        // 游戏状态
+        let player1, player2, attackSystem;
+        const keys = {};
+        document.addEventListener('keydown', (e) => keys[e.key] = true);
+        document.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        function startGame() {
+            document.getElementById('guidePopup').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('guidePopup').style.display = 'none';
+                document.getElementById('floatingControls').classList.add('show');
+            }, 500);
+            
+            gameStarted = true;
+            player1 = new Player(100, 200, '#70a1ff', 'player1', '❄️');
+            player2 = new Player(850, 200, '#ff4757', 'player2', '🔥');
+            attackSystem = new AttackSystem();
+            
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameStarted) return;
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (!player1 || !player2 || !attackSystem) return;
+
+            // 玩家1控制
+            if (keys['a']) {
+                player1.velocityX = -5;
+                player1.facingRight = false;
+            } else if (keys['d']) {
+                player1.velocityX = 5;
+                player1.facingRight = true;
+            } else {
+                player1.velocityX = 0;
+            }
+
+            if (keys['w'] && player1.onGround) player1.velocityY = -8;
+
+            if (keys['e'] && !keys.ePressed) {
+                player1.floor = player1.floor === 0 ? 1 : 0;
+                keys.ePressed = true;
+            } else if (!keys['e']) keys.ePressed = false;
+
+            // 玩家1攻击
+            if (keys['1'] && !keys.onePressed) {
+                attackSystem.player1Attack(1, player1, player2);
+                keys.onePressed = true;
+            } else if (!keys['1']) keys.onePressed = false;
+
+            if (keys['2'] && !keys.twoPressed) {
+                attackSystem.player1Attack(2, player1, player2);
+                keys.twoPressed = true;
+            } else if (!keys['2']) keys.twoPressed = false;
+
+            if (keys['3'] && !keys.threePressed) {
+                attackSystem.player1Attack(3, player1, player2);
+                keys.threePressed = true;
+            } else if (!keys['3']) keys.threePressed = false;
+
+            // 玩家2控制
+            if (keys['ArrowLeft']) {
+                player2.velocityX = -5;
+                player2.facingRight = false;
+            } else if (keys['ArrowRight']) {
+                player2.velocityX = 5;
+                player2.facingRight = true;
+            } else {
+                player2.velocityX = 0;
+            }
+
+            if (keys['ArrowUp'] && player2.onGround) player2.velocityY = -8;
+
+            if (keys['Shift'] && !keys.shiftPressed) {
+                player2.floor = player2.floor === 0 ? 1 : 0;
+                keys.shiftPressed = true;
+            } else if (!keys['Shift']) keys.shiftPressed = false;
+
+            // 玩家2攻击
+            if (keys['j'] && !keys.jPressed) {
+                attackSystem.player2Attack('j', player2, player1);
+                keys.jPressed = true;
+            } else if (!keys['j']) keys.jPressed = false;
+
+            if (keys['k'] && !keys.kPressed) {
+                attackSystem.player2Attack('k', player2, player1);
+                keys.kPressed = true;
+            } else if (!keys['k']) keys.kPressed = false;
+
+            if (keys['l'] && !keys.lPressed) {
+                attackSystem.player2Attack('l', player2, player1);
+                keys.lPressed = true;
+            } else if (!keys['l']) keys.lPressed = false;
+
+            player1.update();
+            player2.update();
+            attackSystem.update();
+
+            if (player1.health <= 0 || player2.health <= 0) {
+                const winner = player1.health > 0 ? '冰霜拳皇' : '烈焰拳王';
+                setTimeout(() => {
+                    alert(`🎉 ${winner}获胜！\n\n冰霜拳皇连击: ${attackSystem.combo1}\n烈焰拳王连击: ${attackSystem.combo2}`);
+                    location.reload();
+                }, 100);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 背景星空
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < 100; i++) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.5})`;
+                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 1, 1);
+            }
+
+            // 绘制地面
+            [0, 1].forEach(floor => {
+                const groundY = floor === 0 ? canvas.height - 100 : canvas.height - 300;
+                const groundGradient = ctx.createLinearGradient(0, groundY, 0, groundY + 100);
+                groundGradient.addColorStop(0, floor === 0 ? '#333' : '#444');
+                groundGradient.addColorStop(1, floor === 0 ? '#222' : '#333');
+                ctx.fillStyle = groundGradient;
+                ctx.fillRect(0, groundY, canvas.width, 100);
+                ctx.strokeStyle = floor === 0 ? '#70a1ff' : '#ff4757';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, groundY);
+                ctx.lineTo(canvas.width, groundY);
+                ctx.stroke();
+            });
+
+            if (player1 && player2 && attackSystem) {
+                attackSystem.draw(ctx);
+                player1.draw(ctx);
+                player2.draw(ctx);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`❄️ 冰霜拳皇: ${player1.health}`, 20, 50);
+                
+                ctx.textAlign = 'right';
+                ctx.fillText(`🔥 烈焰拳王: ${player2.health}`, canvas.width - 20, 50);
+            }
+        }
+
+        // 3秒倒计时
+        function startCountdown() {
+            let count = 3;
+            const countdownEl = document.getElementById('countdown');
+            
+            const timer = setInterval(() => {
+                count--;
+                countdownEl.textContent = count;
+                
+                if (count <= 0) {
+                    clearInterval(timer);
+                    startGame();
+                }
+            }, 1000);
+        }
+
+        // 自动开始3秒倒计时
+        setTimeout(startCountdown, 1000);
+
+        // 启动游戏
+        gameLoop();
+    </script>
+</body>
+</html>

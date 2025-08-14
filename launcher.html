@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥊 拳击游戏启动器</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+        }
+        
+        .launcher {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 60px;
+            border-radius: 20px;
+            border: 2px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+        
+        .launcher h1 {
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .game-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 20px 50px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 300px;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .complex-btn {
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+        }
+        
+        .complex-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(255, 71, 87, 0.4);
+        }
+        
+        .simple-btn {
+            background: linear-gradient(45deg, #5f27cd, #7c5cff);
+        }
+        
+        .simple-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(95, 39, 205, 0.4);
+        }
+        
+        .features {
+            margin: 30px 0;
+            text-align: left;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .features h3 {
+            color: #ff4757;
+            margin-bottom: 15px;
+        }
+        
+        .features ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .features li {
+            margin: 10px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .features li:before {
+            content: "✨";
+            position: absolute;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="launcher">
+        <h1>🥊 拳击游戏启动器</h1>
+        <p>选择你想要的游戏体验</p>
+        
+        <a href="boxing.html" class="game-btn complex-btn">
+            🎮 完整华丽版
+        </a>
+        
+        <a href="fixed.html" class="game-btn simple-btn">
+            🎯 简化稳定版
+        </a>
+        
+        <div class="features">
+            <h3>完整版特色：</h3>
+            <ul>
+                <li>4个独特角色，各具特色</li>
+                <li>华丽的视觉特效</li>
+                <li>冰霜拳皇的冰柱攻击</li>
+                <li>双楼层策略战斗</li>
+                <li>角色选择界面</li>
+                <li>控制说明动画</li>
+            </ul>
+        </div>
+        
+        <div style="margin-top: 40px; font-size: 0.9em; color: #ccc;">
+            <p>💡 如果完整版无法启动，请使用简化版</p>
+            <p>🎮 推荐使用 Chrome 或 Firefox 浏览器</p>
+        </div>
+    </div>
+</body>
+</html>
